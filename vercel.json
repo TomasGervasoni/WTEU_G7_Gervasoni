@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/Seguridad/SeguridadPages/SeguridadLogin.html",
+      "permanent": false
+    }
+  ]
+}

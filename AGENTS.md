@@ -28,7 +28,7 @@ distinta a la documentada.
   (nada de Sequelize, Prisma, TypeORM, Knex, etc.) — todas las
   consultas se escriben a mano en los Services.
 - **Autenticación:** JWT guardado en cookie httpOnly. En producción
-  (Railway, `NODE_ENV=production`): `sameSite: 'none'`, `secure: true`.
+  (Vercel, `NODE_ENV=production`): `sameSite: 'none'`, `secure: true`.
   En desarrollo local con Docker (HTTP, sin TLS): `sameSite: 'lax'`,
   `secure: false`, porque los navegadores descartan cookies `secure`
   sobre HTTP plano. Esta rama condicional por `NODE_ENV` va en
@@ -40,7 +40,7 @@ distinta a la documentada.
   Sin React, Vue, Angular, Svelte, jQuery, ni ningún framework o
   librería de UI, y sin bundlers/compiladores (Webpack, Vite, Babel).
 - **Config de entorno:** usar el switcher `config.js` para localhost vs.
-  Railway/Docker, y `window.API_URL` en todo el frontend (nunca URLs
+  Vercel/Docker, y `window.API_URL` en todo el frontend (nunca URLs
   hardcodeadas, por compatibilidad con GitHub Pages).
 
 Estas 4 tecnologías (HTML, CSS, JavaScript, SQL) más Node/Express son el
@@ -82,7 +82,7 @@ Reglas:
    credenciales. En Docker, `DB_HOST` va a ser el nombre del servicio
    (`db`), no `localhost`.
 2. El mismo `config/db.js` debe servir tanto para Docker local como
-   para Railway en producción, cambiando solo las variables de entorno
+   para Neon en producción, cambiando solo las variables de entorno
    (no el código).
 3. `.env` (con valores reales) va en `.gitignore`. `.env.example` sí se
    versiona, con los nombres de variable sin valores sensibles.
@@ -119,7 +119,7 @@ WTEU_G7_Gervasoni/
 │   └── migrations/             (scripts de cambios posteriores, versionados)
 ├── app.js                     (composición raíz global: monta todos los Contenedor.js)
 ├── config/
-│   ├── config.js              (switcher localhost/Railway)
+│   ├── config.js              (switcher localhost/Vercel)
 │   └── db.js                  (pool de PostgreSQL, lee variables de entorno)
 │
 ├── Seguridad/

@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS producto_imagenes (
     producto_id     INT          NOT NULL
                     REFERENCES productos(id) ON DELETE CASCADE,
     url             TEXT         NOT NULL,
+    cloudinary_public_id TEXT,
     es_principal    BOOLEAN      NOT NULL DEFAULT FALSE,
     orden           INT          NOT NULL DEFAULT 0,
     creado_en       TIMESTAMPTZ  NOT NULL DEFAULT NOW()

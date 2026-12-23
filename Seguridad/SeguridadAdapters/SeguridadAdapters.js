@@ -16,8 +16,8 @@ const {
 } = require('../SeguridadServices/SeguridadServices');
 
 // Opciones de la cookie de sesión (AGENTS.md §2)
-// secure: true  → solo HTTPS (Railway/producción)
-// sameSite: 'none' → cross-site para que GitHub Pages pueda enviar cookies a Railway
+// secure: true  → solo HTTPS (Vercel/producción)
+// sameSite: 'none' → compatible con clientes de producción en otro origen
 // En desarrollo local con HTTP, los navegadores modernos pueden rechazar secure+sameSite:none
 // → usamos una variable de entorno para relajarlo en local sin tocar el código.
 function cookieOptions() {

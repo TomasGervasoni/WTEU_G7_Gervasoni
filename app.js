@@ -23,9 +23,8 @@ const path        = require('path');
 const app = express();
 
 // ---------------------------------------------------------------------------
-// CORS — permite cookies cross-domain (credentials: true)
-// origin debe coincidir con el origen del frontend (GitHub Pages en prod).
-// En desarrollo aceptamos localhost:* y también el origen del frontend estático.
+// CORS — producción sirve frontend y API desde el mismo origen.
+// En desarrollo se aceptan los orígenes locales y el frontend estático.
 // ---------------------------------------------------------------------------
 const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5500,http://127.0.0.1:5500')
   .split(',')
@@ -114,20 +113,29 @@ app.get('/api/health', (_req, res) => {
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
   console.error('[error]', err.message);
-  const status = err.status || err.statusCode || 500;
+  const status = err.status || err.statusCode || (
+    err.name === 'MulterError'
+      ? err.code === 'LIMIT_FILE_SIZE' ? 413 : 400
+      : 500
+  );
+  const mensaje = err.code === 'LIMIT_FILE_SIZE'
+    ? 'La imagen supera el límite de 4 MiB'
+    : err.message || 'Error interno del servidor';
   res.status(status).json({
     ok: false,
-    mensaje: err.message || 'Error interno del servidor',
+    mensaje,
   });
 });
 
 // ---------------------------------------------------------------------------
-// Arranque del servidor
+// Arranque local. Vercel importa la aplicación como función serverless.
 // ---------------------------------------------------------------------------
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`[app] WTEU API corriendo en http://localhost:${PORT}`);
-  console.log(`[app] Entorno: ${process.env.NODE_ENV || 'development'}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`[app] WTEU API corriendo en http://localhost:${PORT}`);
+    console.log(`[app] Entorno: ${process.env.NODE_ENV || 'development'}`);
+  });
+}
 
 module.exports = app;

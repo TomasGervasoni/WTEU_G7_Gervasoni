@@ -14,19 +14,15 @@ const adapters = require('./PedidosAdapters/PedidosAdapters');
 const { requireAuth, requireRole } = require('../Seguridad/SeguridadServices/SeguridadServices');
 
 const multer = require('multer');
-const path = require('path');
 
-// Configuración de multer para guardar en la carpeta uploads en la raíz
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../uploads'));
+// Vercel usa un sistema de archivos efímero; las imágenes se envían a Cloudinary.
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 4 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype));
   },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, 'prod-' + uniqueSuffix + path.extname(file.originalname));
-  }
 });
-const upload = multer({ storage });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Rutas PÚBLICAS (sin autenticación)
