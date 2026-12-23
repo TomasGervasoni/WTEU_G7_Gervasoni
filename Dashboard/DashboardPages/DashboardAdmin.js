@@ -93,20 +93,45 @@ function iniciarGraficoVentas() {
 }
 
 async function cargarVentas() {
-    const mes = document.getElementById('ventasMes').value;
-    const consulta = `meses=${mesesVentas}${mesesVentas === 1 && mes ? `&mes=${mes}` : ''}`;
+    const inputMes = document.getElementById('ventasMes');
+    const mes = inputMes.value || inputMes.max;
+    const consulta = `meses=${mesesVentas}${mesesVentas === 1 ? `&mes=${mes}` : ''}`;
     cargarVentas.ultima = consulta;
     try {
-        const res = await fetch(`${window.API_URL}/api/v1/dashboard/ventas?${consulta}`, { credentials: 'include' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const serie = await res.json();
+        const [serie, masVendidos] = await Promise.all(['ventas', 'mas-vendidos'].map(async ruta => {
+            const res = await fetch(`${window.API_URL}/api/v1/dashboard/${ruta}?${consulta}`, { credentials: 'include' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        }));
         if (cargarVentas.ultima !== consulta) return; // ya se eligió otro período
         serieVentas = serie;
         renderizarGraficoBarras();
+        renderizarMasVendidos(masVendidos, mes);
     } catch (error) {
         console.error('Error cargando las ventas:', error);
         document.getElementById('ventasError').textContent = 'No se pudieron cargar las ventas. Probá de nuevo.';
     }
+}
+
+function renderizarMasVendidos(productos, mes) {
+    const [anio, numero] = mes.split('-').map(Number);
+    document.getElementById('masVendidosPeriodo').textContent = 'Unidades de pedidos cobrados, ' + (mesesVentas === 1
+        ? `en ${new Date(anio, numero - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })}`
+        : `en los últimos ${mesesVentas} meses`);
+
+    const lista = document.getElementById('masVendidos');
+    lista.innerHTML = productos.length ? '' : '<li class="text-on-surface-variant">Todavía no hay ventas cobradas en este período.</li>';
+    productos.forEach((p, i) => {
+        lista.insertAdjacentHTML('beforeend', `
+            <li>
+                <div class="flex justify-between gap-4 text-sm text-primary mb-1">
+                    <span class="[overflow-wrap:anywhere]">${i + 1}. <span data-nombre></span></span>
+                    <span class="shrink-0 text-right"><strong>${p.unidades} u.</strong> · ${formatearMoneda(p.total)}</span>
+                </div>
+                <div class="h-2 rounded bg-surface-container"><div class="h-2 rounded bg-secondary" style="width:${(p.unidades / productos[0].unidades) * 100}%"></div></div>
+            </li>`);
+        lista.lastElementChild.querySelector('[data-nombre]').textContent = p.nombre;
+    });
 }
 
 // Tope redondo para que las 4 divisiones del eje sean números enteros

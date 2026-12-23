@@ -18,6 +18,9 @@ router.get('/', requireAuth, requireRole('administrador'), DashboardAdapter.getR
 // CU-025: GET /ventas?meses=1|6|12&mes=AAAA-MM   ← serie del gráfico de ventas
 router.get('/ventas', requireAuth, requireRole('administrador'), DashboardAdapter.getVentas);
 
+// CU-025: GET /mas-vendidos?meses=1|6|12&mes=AAAA-MM   ← productos más vendidos del período
+router.get('/mas-vendidos', requireAuth, requireRole('administrador'), DashboardAdapter.getMasVendidos);
+
 // CU-028: GET /exportar   ← descarga del Excel (exceljs)
 router.get('/exportar', requireAuth, requireRole('administrador'), DashboardAdapter.exportarExcel);
 

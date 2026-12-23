@@ -8,7 +8,7 @@
 
 const { obtenerMetricasPedidos, listarPedidosAdmin } = require('../../Pedidos/PedidosServices/PedidosServices');
 const { obtenerMetricasClientes } = require('../../Clientes/ClientesServices/ClientesServices');
-const { obtenerEficienciaPagos, obtenerMetricasVentas, listarPagos } = require('../../Pagos/PagosServices/PagosServices');
+const { obtenerEficienciaPagos, obtenerMetricasVentas, obtenerMasVendidos, listarPagos } = require('../../Pagos/PagosServices/PagosServices');
 const { armarExcelMensual } = require('./DashboardExcel');
 
 async function generarResumenDashboard() {
@@ -27,7 +27,7 @@ async function generarResumenDashboard() {
 
 // CU-028 — Histórico por mes: los pedidos y la plata cobrada
 async function exportarReporteExcel() {
-  return armarExcelMensual(await listarPedidosAdmin(), await listarPagos({ estado: 'aprobado' }));
+  return armarExcelMensual(await listarPedidosAdmin(), await listarPagos({ estado: 'aprobado' }), mes => obtenerMasVendidos({ meses: 1, mes }));
 }
 
 module.exports = {
