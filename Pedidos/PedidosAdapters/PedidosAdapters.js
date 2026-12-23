@@ -249,6 +249,10 @@ async function cambiarEstado(req, res, next) {
     if (isNaN(id)) return res.status(400).json({ ok: false, mensaje: 'ID inválido' });
     const { estado } = req.body;
     if (!estado) return res.status(400).json({ ok: false, mensaje: 'El campo estado es obligatorio' });
+    // Un pedido se confirma solo con un pago: el de Mercado Pago o el que registra el admin
+    if (estado === 'confirmado') {
+      return res.status(422).json({ ok: false, mensaje: 'Para confirmar el pedido registrá el pago recibido' });
+    }
     const resultado = await actualizarEstadoPedido(id, estado);
     return res.status(200).json({
       ok: true,

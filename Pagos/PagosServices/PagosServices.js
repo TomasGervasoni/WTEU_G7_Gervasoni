@@ -14,6 +14,23 @@ const pool  = require('../../config/db');
 // reutilizando la misma función de transición de PedidosServices (CU-016).
 const { actualizarEstadoPedido } = require('../../Pedidos/PedidosServices/PedidosServices');
 
+// Evita contar dos veces la plata de un pedido que ya está pago
+async function exigirPedidoImpago(pedidoId) {
+  const res = await pool.query(
+    `SELECT COALESCE(SUM(pa.monto), 0) >= pe.total AS pagado
+     FROM pedidos pe
+     LEFT JOIN pagos pa ON pa.pedido_id = pe.id AND pa.estado = 'aprobado'
+     WHERE pe.id = $1
+     GROUP BY pe.id`,
+    [pedidoId]
+  );
+  if (res.rows[0]?.pagado) {
+    const err = new Error(`El pedido #${pedidoId} ya tiene el pago completo registrado`);
+    err.status = 409;
+    throw err;
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-020 — Registrar pago manual (admin)
 // Un administrador registra un pago recibido fuera de MercadoPago
@@ -46,6 +63,8 @@ async function registrarPagoManual({ pedidoId, metodo, monto, notas, comprobante
     err.status = 422;
     throw err;
   }
+
+  await exigirPedidoImpago(pedidoId);
 
   const montoFinal = monto != null ? Number(monto) : Number(pedido.total);
 
@@ -331,6 +350,7 @@ async function validarPago(pagoId, nuevoEstado, adminId) {
     err.status = 409;
     throw err;
   }
+  if (nuevoEstado === 'aprobado') await exigirPedidoImpago(pago.pedido_id);
 
   const client = await pool.connect();
   try {

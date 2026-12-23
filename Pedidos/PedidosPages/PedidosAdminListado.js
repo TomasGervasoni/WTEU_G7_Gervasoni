@@ -160,10 +160,10 @@
           ${p.estado === 'cancelado' ? '' : recorridoEstados(p.estado)}
           ${esFinal ? `
           <p class="font-label-sm text-label-sm text-on-surface-variant italic">${p.estado === 'cancelado' ? 'Pedido cancelado' : 'Pedido finalizado'}</p>` : `
-          ${p.estado === 'pendiente' ? '<p class="text-xs text-on-surface-variant">Se confirma solo cuando Mercado Pago aprueba el pago. Confirmalo a mano solo si ya cobraste de otra forma.</p>' : ''}
+          ${p.estado === 'pendiente' ? '<p class="text-xs text-on-surface-variant">Se confirma solo cuando Mercado Pago aprueba el pago. Si cobraste por transferencia o en efectivo, confirmalo acá.</p>' : ''}
           <div class="flex flex-col sm:flex-row justify-between gap-3">
             <button class="btn-cambiar-estado flex items-center justify-center gap-2 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:opacity-90 transition-opacity disabled:opacity-50"
-              data-id="${p.id}" data-estado="${siguienteEstado(p.estado)}">
+              data-id="${p.id}" data-total="${p.total}" data-estado="${siguienteEstado(p.estado)}">
               Pasar a ${ESTADOS_DISPLAY[siguienteEstado(p.estado)].label}<span translate="no" class="material-symbols-outlined text-[16px]">arrow_forward</span>
             </button>
             <button class="btn-cambiar-estado flex items-center justify-center gap-2 border border-error text-error font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:bg-error-container transition-colors disabled:opacity-50"
@@ -177,9 +177,68 @@
 
     // ── Listeners: CU-016 cambiar estado ────────────────────────────────────
     listaPedidos.querySelectorAll('.btn-cambiar-estado').forEach(btn => {
-      btn.addEventListener('click', () => cambiarEstado(btn));
+      btn.addEventListener('click', () => btn.dataset.estado === 'confirmado' ? abrirCobro(btn.dataset) : cambiarEstado(btn));
     });
   }
+
+  // ── CU-020 — Confirmar a mano = registrar la plata recibida ───────────────
+  // cross-module: el pago lo guarda Pagos, que además confirma el pedido
+  document.body.insertAdjacentHTML('beforeend', `
+  <dialog id="dialogoCobro" class="w-full max-w-sm p-0 rounded-lg shadow-xl bg-surface-container-lowest backdrop:bg-black/30" aria-labelledby="cobroTitulo">
+    <form class="p-6 flex flex-col gap-4">
+      <h2 id="cobroTitulo" class="font-headline-md text-headline-md text-primary"></h2>
+      <p class="text-sm text-on-surface-variant">El pedido pasa a Confirmado y <strong id="cobroTotal"></strong> se suman a las ventas del mes. Confirmá solo si ya tenés la plata.</p>
+      <label class="font-label-sm text-label-sm text-on-surface-variant">¿Cómo pagó?
+        <select id="cobroMetodo" required class="w-full mt-1 border border-outline-variant rounded px-3 py-2 bg-surface-container-lowest text-on-surface">
+          <option value="">Elegí una opción</option>
+          <option value="transferencia">Transferencia</option>
+          <option value="efectivo">Efectivo</option>
+        </select>
+      </label>
+      <p id="cobroError" class="text-error text-sm" role="alert"></p>
+      <div class="flex gap-3">
+        <button type="button" id="cobroCancelar" class="flex-1 py-3 border border-outline-variant rounded font-label-sm text-label-sm uppercase text-on-surface-variant">Volver</button>
+        <button type="submit" class="flex-1 py-3 bg-primary text-on-primary rounded font-label-sm text-label-sm uppercase disabled:opacity-50">Confirmar cobro</button>
+      </div>
+    </form>
+  </dialog>`);
+  const dialogoCobro = document.getElementById('dialogoCobro');
+  const formCobro    = dialogoCobro.querySelector('form');
+  const cobroError   = document.getElementById('cobroError');
+
+  function abrirCobro({ id, total }) {
+    formCobro.reset();
+    formCobro.dataset.id = id;
+    cobroError.textContent = '';
+    document.getElementById('cobroTitulo').textContent = `Cobro del pedido #${id}`;
+    document.getElementById('cobroTotal').textContent  = `$${Number(total).toFixed(2)}`;
+    dialogoCobro.showModal();
+  }
+  document.getElementById('cobroCancelar').addEventListener('click', () => dialogoCobro.close());
+  dialogoCobro.addEventListener('click', e => { if (e.target === dialogoCobro) dialogoCobro.close(); });
+
+  formCobro.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = formCobro.querySelector('[type="submit"]');
+    btn.disabled = true;
+    try {
+      const resp = await fetch(`${window.API_URL}/api/v1/pagos/admin/manual`, {
+        method:      'POST',
+        credentials: 'include',
+        headers:     { 'Content-Type': 'application/json' },
+        body:        JSON.stringify({ pedido_id: Number(formCobro.dataset.id), metodo: document.getElementById('cobroMetodo').value }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.mensaje || 'No se pudo registrar el cobro');
+      dialogoCobro.close();
+      cargarKPIs();
+      await cargarPedidos();
+    } catch (err) {
+      cobroError.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   // ── CU-016 — Cambiar estado ───────────────────────────────────────────────
   async function cambiarEstado(btn) {
