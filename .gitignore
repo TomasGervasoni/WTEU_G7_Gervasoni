@@ -28,3 +28,6 @@ Thumbs.db
 
 # Archivos subidos en runtime
 uploads/
+
+# Salida del build de Vercel (solo los archivos públicos)
+public/
