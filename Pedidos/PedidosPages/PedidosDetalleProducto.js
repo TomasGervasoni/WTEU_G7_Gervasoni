@@ -174,7 +174,7 @@
         if (coloresUnicos.length > 0 && !colorSel) {
           btnAgregar.textContent = '⚠ Seleccioná un color';
           setTimeout(() => {
-            btnAgregar.innerHTML = `Agregar al carrito <span class="material-symbols-outlined text-[18px]">shopping_bag</span>`;
+            btnAgregar.innerHTML = `Agregar al carrito <span translate="no" class="material-symbols-outlined text-[18px]">shopping_bag</span>`;
           }, 1500);
           return;
         }
@@ -183,7 +183,7 @@
         if (tallesUnicos.length > 0 && !talleSel) {
           btnAgregar.textContent = '⚠ Seleccioná un talle';
           setTimeout(() => {
-            btnAgregar.innerHTML = `Agregar al carrito <span class="material-symbols-outlined text-[18px]">shopping_bag</span>`;
+            btnAgregar.innerHTML = `Agregar al carrito <span translate="no" class="material-symbols-outlined text-[18px]">shopping_bag</span>`;
           }, 1500);
           return;
         }
@@ -207,9 +207,9 @@
         }
         saveCarrito(carrito);
 
-        btnAgregar.innerHTML = `<span class="material-symbols-outlined text-[20px]">check</span> ¡Agregado al carrito!`;
+        btnAgregar.innerHTML = `<span translate="no" class="material-symbols-outlined text-[20px]">check</span> ¡Agregado al carrito!`;
         setTimeout(() => {
-          btnAgregar.innerHTML = `Agregar al carrito <span class="material-symbols-outlined text-[18px]">shopping_bag</span>`;
+          btnAgregar.innerHTML = `Agregar al carrito <span translate="no" class="material-symbols-outlined text-[18px]">shopping_bag</span>`;
         }, 1500);
       });
     }
