@@ -25,8 +25,8 @@
   // Aplicación instalable: todas las páginas cargan este archivo, así van en un solo lugar
   document.head.insertAdjacentHTML('beforeend', `
     <link rel="manifest" href="/imagenes/app/manifest.webmanifest">
-    <link rel="icon" href="/imagenes/app/icono-192.png">
-    <link rel="apple-touch-icon" href="/imagenes/app/icono-180.png">
+    <link rel="icon" href="/imagenes/app/town-192.png">
+    <link rel="apple-touch-icon" href="/imagenes/app/town-180.png">
     <meta name="apple-mobile-web-app-title" content="Town">
     <meta name="theme-color" content="#000000">`);
 

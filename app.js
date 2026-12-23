@@ -66,10 +66,10 @@ app.use('/Pagos',       express.static(path.join(__dirname, 'Pagos')));
 app.use('/Dashboard',   express.static(path.join(__dirname, 'Dashboard')));
 
 // ---------------------------------------------------------------------------
-// Ruta raíz — redirige al login mientras no haya una página de inicio propia
+// Ruta raíz — la página de inicio es el catálogo
 // ---------------------------------------------------------------------------
 app.get('/', (_req, res) => {
-  res.redirect('/Seguridad/SeguridadPages/SeguridadLogin.html');
+  res.redirect('/Pedidos/PedidosPages/PedidosCatalogo.html');
 });
 
 // ---------------------------------------------------------------------------

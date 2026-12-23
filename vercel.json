@@ -5,11 +5,19 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/Seguridad/SeguridadPages/SeguridadLogin.html",
+      "destination": "/Pedidos/PedidosPages/PedidosCatalogo.html",
       "permanent": false
     }
   ],
   "rewrites": [
+    {
+      "source": "/robots.txt",
+      "destination": "/imagenes/app/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/imagenes/app/sitemap.xml"
+    },
     {
       "source": "/api/(.*)",
       "destination": "/api"

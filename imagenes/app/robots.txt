@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api/
+Allow: /api/v1/pedidos/productos
+
+Sitemap: https://wteu-g7-gervasoni.vercel.app/sitemap.xml
