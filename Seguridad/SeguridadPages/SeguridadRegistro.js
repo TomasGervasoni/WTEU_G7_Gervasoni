@@ -85,6 +85,8 @@
         return;
       }
 
+      window.usarCarritoDe(data.usuario.id);
+
       // CU-001 postcondición éxito: redirigir al catálogo (ya viene con sesión iniciada)
       window.location.href = '/Pedidos/PedidosPages/PedidosCatalogo.html';
     } catch (err) {

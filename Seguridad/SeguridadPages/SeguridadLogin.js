@@ -74,6 +74,8 @@
         return;
       }
 
+      window.usarCarritoDe(data.usuario.id);
+
       // CU-002 postcondición éxito: redirigir según rol
       const rol = data.usuario?.rol;
       if (rol === 'administrador') {
