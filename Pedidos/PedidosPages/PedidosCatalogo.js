@@ -136,6 +136,9 @@
   // Solo se ofrecen los talles que existen en el color elegido
   elColor.addEventListener('change', () => llenar(elTalle, talles(elColor.value)));
 
+  // El formulario ocupa todo el popup: un click en el dialog mismo es un click afuera
+  dialogo.addEventListener('click', e => { if (e.target === dialogo) dialogo.close(); });
+
   dialogo.addEventListener('close', () => {
     if (dialogo.returnValue !== 'agregar') return;
     dialogo.returnValue = '';
