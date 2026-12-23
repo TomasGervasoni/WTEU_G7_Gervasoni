@@ -35,14 +35,11 @@ const METODOS_MANUALES = ['transferencia', 'efectivo', 'otro'];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-013 + CU-020 — Registrar un pedido hecho fuera de la tienda (admin)
-// Se puede cargar en cualquier estado. Sin cobrar queda "pendiente"; de "confirmado" en
-// adelante hace falta el pago, que se registra acá y suma a las ventas.
-// Si algo fallara después de crearlo, el pedido queda a la vista para seguirlo desde el listado.
+// "pendiente" si todavía no pagó; "confirmado" registra además el pago, que suma a las ventas.
+// Si fallara el pago, el pedido queda "pendiente" y se confirma desde el listado.
 // ─────────────────────────────────────────────────────────────────────────────
-const ESTADOS_COBRADOS = ['confirmado', 'en_preparacion', 'enviado', 'entregado'];
-
 async function registrarVentaManual({ adminId, datosCliente, items, metodo, estado, preparacion }) {
-  const cobrado = ESTADOS_COBRADOS.includes(estado);
+  const cobrado = estado === 'confirmado';
   if (!cobrado && estado !== 'pendiente') {
     throw Object.assign(new Error('Elegí el estado del pedido'), { status: 400 });
   }
@@ -51,12 +48,7 @@ async function registrarVentaManual({ adminId, datosCliente, items, metodo, esta
   }
   // cross-module: el pedido lo crea Pedidos, a nombre del admin que lo carga
   const { pedidoId, total } = await generarPedido({ usuarioId: adminId, datosCliente, items, ventaManual: true, preparacion });
-  if (cobrado) {
-    await registrarPagoManual({ pedidoId, metodo, adminId }); // lo deja en "confirmado"
-    for (const paso of ESTADOS_COBRADOS.slice(1, ESTADOS_COBRADOS.indexOf(estado) + 1)) {
-      await actualizarEstadoPedido(pedidoId, paso);
-    }
-  }
+  if (cobrado) await registrarPagoManual({ pedidoId, metodo, adminId });
   return { pedidoId, total };
 }
 

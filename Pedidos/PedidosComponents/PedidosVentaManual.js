@@ -3,7 +3,8 @@
 // =============================================================================
 // Pedidos/PedidosComponents/PedidosVentaManual.js
 // Ventana del panel para registrar un pedido hecho fuera de la tienda (ej. por
-// WhatsApp), en el estado en que esté (CU-013 + CU-020).
+// WhatsApp), pendiente o ya cobrado (CU-013 + CU-020).
+// Necesita PedidosProductoCard.js cargado antes (esPersonalizado).
 // cross-module: lo guarda Pagos, que crea el pedido y, si ya se cobró, su pago.
 // =============================================================================
 
@@ -42,25 +43,27 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
         <label class="flex items-center gap-2 py-1 text-sm text-primary"><input type="checkbox" name="preparacion" value="${clave}" class="w-5 h-5 rounded border-outline text-secondary focus:ring-secondary">${texto}</label>`).join('')}
       </fieldset>
       <label class="${etiqueta}">Anotaciones<textarea name="notas" rows="2" maxlength="1000" class="${campo}"></textarea></label>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label class="${etiqueta}">Estado *
-          <select name="estado" required class="${campo} pr-8">
-            <option value="pendiente">Pendiente (todavía no pagó)</option>
-            <option value="confirmado">Confirmado</option>
-            <option value="en_preparacion">En Preparación</option>
-            <option value="enviado">Enviado</option>
-            <option value="entregado">Entregado</option>
-          </select>
-        </label>
-        <label class="${etiqueta}" hidden>¿Cómo pagó? * (suma a las ventas del mes)
-          <select name="metodo" class="${campo} pr-8">
-            <option value="">Elegí una opción</option>
-            <option value="transferencia">Transferencia</option>
-            <option value="efectivo">Efectivo</option>
-          </select>
-        </label>
-      </div>
       <p class="flex justify-between items-center font-semibold text-primary text-lg">Total <span id="ventaTotal" aria-live="polite"></span></p>
+      <fieldset>
+        <legend class="${etiqueta} mb-1">Estado del pedido</legend>
+        <div class="flex gap-3">
+          <label class="relative flex-1 cursor-pointer">
+            <input type="radio" name="estado" value="pendiente" checked class="peer sr-only">
+            <span class="block text-center py-2 rounded border border-outline-variant text-on-surface-variant peer-checked:bg-secondary peer-checked:border-secondary peer-checked:text-on-secondary peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-secondary"><strong class="block text-sm">Pendiente</strong><span class="text-xs">Todavía no pagó</span></span>
+          </label>
+          <label class="relative flex-1 cursor-pointer">
+            <input type="radio" name="estado" value="confirmado" class="peer sr-only">
+            <span class="block text-center py-2 rounded border border-outline-variant text-on-surface-variant peer-checked:bg-secondary peer-checked:border-secondary peer-checked:text-on-secondary peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-secondary"><strong class="block text-sm">Confirmado</strong><span class="text-xs">Ya pagó</span></span>
+          </label>
+        </div>
+      </fieldset>
+      <label class="${etiqueta}" hidden>¿Cómo pagó? * (suma a las ventas del mes)
+        <select name="metodo" class="${campo} pr-8">
+          <option value="">Elegí una opción</option>
+          <option value="transferencia">Transferencia</option>
+          <option value="efectivo">Efectivo</option>
+        </select>
+      </label>
       <p id="ventaError" class="text-error text-sm" role="alert"></p>
       <div class="flex gap-3">
         <button type="button" id="ventaCancelar" class="flex-1 py-3 border border-outline-variant rounded font-label-sm text-label-sm uppercase text-on-surface-variant">Cancelar</button>
@@ -134,13 +137,13 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   });
   document.getElementById('ventaAgregar').addEventListener('click', agregarFila);
 
-  // De Confirmado en adelante ya se cobró: hace falta saber cómo
+  // Confirmado es que ya se cobró: hace falta saber cómo
   function pedirMetodo() {
-    const cobrado = form.elements.estado.value !== 'pendiente';
+    const cobrado = form.elements.estado.value === 'confirmado';
     form.elements.metodo.required = cobrado;
     form.elements.metodo.parentElement.hidden = !cobrado;
   }
-  form.elements.estado.addEventListener('change', pedirMetodo);
+  form.addEventListener('change', e => { if (e.target.name === 'estado') pedirMetodo(); });
 
   // Al cerrar sin registrar no se borra lo cargado: al volver a abrir sigue ahí
   document.getElementById('ventaCancelar').addEventListener('click', () => dialogo.close());
@@ -152,7 +155,10 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
       if (!productos) {
         const resp = await fetch(`${window.API_URL}/api/v1/pedidos/productos`);
         if (!resp.ok) throw new Error();
-        productos = (await resp.json()).productos.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+        // Solo personalizados, con los sets al final; lo demás se describe en "Otro"
+        const esSet = p => /^set\b/i.test(p.nombre);
+        productos = (await resp.json()).productos.filter(esPersonalizado)
+          .sort((a, b) => esSet(a) - esSet(b) || a.nombre.localeCompare(b.nombre, 'es'));
         agregarFila();
       }
       dialogo.showModal();
