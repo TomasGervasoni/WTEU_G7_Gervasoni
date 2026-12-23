@@ -32,7 +32,7 @@
     return `
       <ol class="flex items-start w-full overflow-x-auto" aria-label="Recorrido del pedido">
         ${PASOS.map((paso, i) => `
-        <li class="flex-1 min-w-[84px] text-center" ${i === actual ? 'aria-current="step"' : ''}>
+        <li class="flex-1 min-w-0 text-center" ${i === actual ? 'aria-current="step"' : ''}>
           <div class="flex items-center">
             <span class="flex-1 h-0.5 ${i === 0 ? 'bg-transparent' : i <= actual ? 'bg-secondary' : 'bg-outline-variant'}"></span>
             <span class="w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center text-[11px] font-bold ${
@@ -41,7 +41,7 @@
               i <= actual ? '<span translate="no" class="material-symbols-outlined text-[16px]">check</span>' : i + 1}</span>
             <span class="flex-1 h-0.5 ${i === PASOS.length - 1 ? 'bg-transparent' : i < actual ? 'bg-secondary' : 'bg-outline-variant'}"></span>
           </div>
-          <span class="block mt-1 font-label-sm text-[11px] leading-tight ${i === actual ? 'font-bold text-primary' : 'text-on-surface-variant'}">${ESTADOS_DISPLAY[paso].label}</span>
+          <span class="block mt-1 text-[10px] tracking-tighter sm:tracking-normal sm:text-[11px] leading-tight ${i === actual ? 'font-bold text-primary' : 'text-on-surface-variant'}">${ESTADOS_DISPLAY[paso].label}</span>
         </li>`).join('')}
       </ol>`;
   }
@@ -183,7 +183,7 @@
   // ── CU-020 — Confirmar a mano = registrar la plata recibida ───────────────
   // cross-module: el pago lo guarda Pagos, que además confirma el pedido
   document.body.insertAdjacentHTML('beforeend', `
-  <dialog id="dialogoCobro" class="w-full max-w-sm p-0 rounded-lg shadow-xl bg-surface-container-lowest backdrop:bg-black/30" aria-labelledby="cobroTitulo">
+  <dialog id="dialogoCobro" class="w-[calc(100%-2rem)] max-w-sm p-0 rounded-lg shadow-xl bg-surface-container-lowest backdrop:bg-black/30" aria-labelledby="cobroTitulo">
     <form class="p-6 flex flex-col gap-4">
       <h2 id="cobroTitulo" class="font-headline-md text-headline-md text-primary"></h2>
       <p class="text-sm text-on-surface-variant">El pedido pasa a Confirmado y <strong id="cobroTotal"></strong> se suman a las ventas del mes. Confirmá solo si ya tenés la plata.</p>

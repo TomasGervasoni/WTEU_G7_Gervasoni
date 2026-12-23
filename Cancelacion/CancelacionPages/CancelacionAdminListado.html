@@ -49,7 +49,7 @@
 </head>
 <body class="font-body-md text-body-md overflow-x-hidden flex">
 <!-- Sidebar -->
-    <aside class="fixed top-0 left-0 h-full w-64 z-50 flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6]">
+    <aside class="fixed top-0 left-0 h-full w-64 z-[60] flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6] overflow-y-auto transition-transform -translate-x-full invisible lg:translate-x-0 lg:visible">
         <!-- Header -->
         <div class="flex flex-col mb-10"><span class="font-headline-lg text-[18px] font-bold uppercase tracking-tight text-[#0f1420] leading-tight">ADMIN</span><span class="font-headline-lg text-[14px] font-normal text-[#717171] leading-tight">Panel de control</span></div>
 
@@ -70,7 +70,7 @@
     </aside>
 
 <!-- Layout Wrapper for Main Content to shift right -->
-<div class="flex-1 ml-64 min-h-screen flex flex-col">
+<div class="flex-1 min-w-0 pt-16 lg:pt-0 lg:ml-64 min-h-screen flex flex-col">
 <!-- Main Content -->
 <main class="flex-1 px-4 md:px-10 py-12 max-w-7xl mx-auto w-full">
 <!-- Header Section -->
@@ -82,7 +82,7 @@
 </p>
 </div>
 <div class="flex gap-2">
-  <select id="filtroEstado" class="px-4 py-2 bg-surface-container-lowest border border-outline-variant rounded focus:ring-1 focus:ring-primary focus:border-primary outline-none text-on-surface">
+  <select id="filtroEstado" class="pl-4 pr-10 py-2 bg-surface-container-lowest border border-outline-variant rounded focus:ring-1 focus:ring-primary focus:border-primary outline-none text-on-surface">
     <option value="">Todas las solicitudes</option>
     <option value="solicitada" selected>Pendientes (Solicitada)</option>
     <option value="aprobada">Aprobadas</option>
@@ -100,5 +100,6 @@
 
 <!-- JS Configuration & Logic -->
 <script src="../../config/config.js"></script>
+<script src="/Dashboard/DashboardComponents/DashboardMenu.js"></script>
 <script src="CancelacionAdminListado.js"></script>
 </body></html>

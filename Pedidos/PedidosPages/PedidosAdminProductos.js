@@ -21,7 +21,7 @@
   // ── Modal de crear/editar producto ────────────────────────────────────────
   const modalHTML = `
   <div id="modalProducto" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm" style="display:none!important">
-    <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-lg mx-4 rounded-lg overflow-hidden">
+    <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-lg mx-4 rounded-lg max-h-[90dvh] overflow-y-auto">
       <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
         <h2 id="modalProductoTitulo" class="font-headline-md text-headline-md text-primary">Nuevo producto</h2>
         <button id="btnCerrarModalProducto" class="p-2 hover:bg-surface-variant rounded-full">

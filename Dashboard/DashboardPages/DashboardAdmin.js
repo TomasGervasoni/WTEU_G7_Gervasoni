@@ -87,6 +87,8 @@ function iniciarGraficoVentas() {
     }));
     ['ventasDesde', 'ventasHasta'].forEach(id => document.getElementById(id).addEventListener('input', renderizarGraficoBarras));
 
+    window.addEventListener('resize', () => serieVentas.length && renderizarGraficoBarras());
+
     cargarVentas();
 }
 
@@ -128,7 +130,10 @@ function renderizarGraficoBarras() {
     document.getElementById('ventasTotal').textContent =
         `Total del período: ${formatearMoneda(serieVentas.reduce((suma, d) => suma + d.total, 0))}`;
 
-    const X0 = 100, X1 = 790, Y0 = 310, ALTO = 285;
+    // Ocupa el ancho disponible; si las barras no entran (celular) se desliza y arranca en lo más reciente
+    const svg = document.getElementById('chartVentasBarras');
+    const total = Math.max(svg.parentElement.clientWidth, 85 + serieVentas.length * (mesesVentas === 1 ? 20 : 38));
+    const X0 = 80, X1 = total - 5, Y0 = 310, ALTO = 285;
     let html = '<g class="text-[12px]" fill="#76777c">';
     for (let i = 0; i <= 4; i++) {
         const y = Y0 - (ALTO * i) / 4;
@@ -140,8 +145,8 @@ function renderizarGraficoBarras() {
     serieVentas.forEach((d, i) => {
         const [anio, mes, dia] = d.fecha.split('-').map(Number);
         const fecha = new Date(anio, mes - 1, dia);
-        const etiqueta = mesesVentas === 1 ? dia : fecha.toLocaleDateString('es-AR', { month: 'short', year: '2-digit' });
-        const detalle = mesesVentas === 1 ? fecha.toLocaleDateString('es-AR') : etiqueta;
+        const etiqueta = mesesVentas === 1 ? dia : fecha.toLocaleDateString('es-AR', { month: 'short' });
+        const detalle = mesesVentas === 1 ? fecha.toLocaleDateString('es-AR') : `${etiqueta} ${anio}`;
         const alto = ALTO * Math.min(Math.max((d.total - desde) / (hasta - desde), 0), 1);
         const x = X0 + ancho * i;
         // Verde = entra entera en el rango; naranja = la venta supera el "Hasta"
@@ -150,7 +155,10 @@ function renderizarGraficoBarras() {
             <text x="${x + ancho / 2}" y="332" text-anchor="middle">${etiqueta}</text>`;
     });
     if (serieVentas.some(d => d.total > hasta)) error.textContent = 'Las barras naranjas superan el “Hasta”.';
-    document.getElementById('chartVentasBarras').innerHTML = html + '</g>';
+    svg.setAttribute('width', total);
+    svg.setAttribute('height', 350);
+    svg.innerHTML = html + '</g>';
+    svg.parentElement.scrollLeft = total;
 }
 
 function renderizarGraficoDonut(pedidosPorEstado, total) {

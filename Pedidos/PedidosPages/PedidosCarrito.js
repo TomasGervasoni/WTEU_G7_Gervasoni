@@ -59,7 +59,7 @@
       const imagen = item.imagen_url ||
         'https://placehold.co/120x140/eceef0/45464c?text=Producto';
       return `
-      <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex gap-4" data-idx="${idx}">
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-wrap sm:flex-nowrap gap-4" data-idx="${idx}">
         <a href="/Pedidos/PedidosPages/PedidosDetalleProducto.html?id=${item.producto_id}">
           <img src="${escHtml(imagen)}" class="w-24 h-28 object-cover rounded-lg flex-shrink-0 bg-surface-container" alt="${escHtml(item.nombre_producto)}" loading="lazy">
         </a>
@@ -72,7 +72,7 @@
             <p class="font-body-md text-primary font-semibold mt-2">$${Number(item.precio_unitario).toFixed(2)}</p>
           </div>
           <div class="flex items-center justify-between mt-3">
-            <div class="flex items-center gap-1 border border-outline-variant rounded overflow-hidden">
+            <div class="flex shrink-0 items-center gap-1 border border-outline-variant rounded overflow-hidden">
               <button class="btn-menos p-2 hover:bg-surface-container transition-colors" data-idx="${idx}" title="Reducir cantidad">
                 <span translate="no" class="material-symbols-outlined text-[18px]">remove</span>
               </button>
@@ -86,7 +86,7 @@
             </button>
           </div>
         </div>
-        <div class="flex-shrink-0 text-right">
+        <div class="w-full sm:w-auto flex-shrink-0 text-right">
           <span class="font-headline-md text-headline-md font-bold text-primary">$${(Number(item.precio_unitario) * item.cantidad).toFixed(2)}</span>
         </div>
       </div>`;

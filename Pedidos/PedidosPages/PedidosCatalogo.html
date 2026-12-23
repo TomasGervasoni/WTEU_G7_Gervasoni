@@ -171,10 +171,13 @@
 <!-- Main Content Layout -->
 <div class="pt-16 min-h-screen max-w-7xl mx-auto w-full flex flex-col lg:flex-row">
 <!-- Filtros (CU-011): las opciones las completa PedidosCatalogo.js con los productos cargados -->
-<aside class="w-full lg:w-64 shrink-0 lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] lg:overflow-y-auto flex flex-col gap-4 py-gutter px-margin-mobile md:px-margin-desktop lg:px-gutter border-b lg:border-b-0 lg:border-r border-outline-variant bg-surface">
-<h2 class="text-label-sm font-label-sm font-bold text-primary tracking-widest uppercase">Filtrar por</h2>
-<div class="flex flex-wrap lg:flex-col gap-2" id="filtroCategorias" role="group" aria-label="Categoría"></div>
-<div class="grid grid-cols-2 lg:grid-cols-1 gap-4">
+<aside id="menuFiltros" class="fixed top-0 left-0 h-full w-72 z-[60] transition-transform -translate-x-full invisible lg:translate-x-0 lg:visible lg:z-auto lg:w-64 shrink-0 lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] overflow-y-auto flex flex-col gap-4 p-gutter border-r border-outline-variant bg-surface">
+<div class="flex items-center justify-between">
+<h2 class="text-label-sm font-label-sm font-bold text-primary tracking-widest uppercase">Filtros</h2>
+<button type="button" data-cerrar-menu aria-label="Cerrar filtros" class="lg:hidden -mr-2 p-2 text-primary"><span translate="no" class="material-symbols-outlined block" aria-hidden="true">close</span></button>
+</div>
+<div class="flex flex-col gap-2" id="filtroCategorias" role="group" aria-label="Categoría"></div>
+<div class="grid gap-4">
 <label class="text-label-sm font-label-sm text-on-surface-variant">Talle
 <select class="w-full mt-1 bg-surface border-outline-variant text-primary text-label-sm font-label-sm p-2 rounded-sm focus:border-primary focus:ring-0" id="filtroTalle"><option value="">Todos</option></select>
 </label>
@@ -182,6 +185,7 @@
 <select class="w-full mt-1 bg-surface border-outline-variant text-primary text-label-sm font-label-sm p-2 rounded-sm focus:border-primary focus:ring-0" id="filtroColor"><option value="">Todos</option></select>
 </label>
 </div>
+<button type="button" data-cerrar-menu class="lg:hidden mt-4 py-3 bg-primary rounded text-label-sm font-label-sm uppercase text-on-primary">Ver productos</button>
 </aside>
 <!-- Main Canvas -->
 <main class="flex-1 overflow-y-auto px-margin-mobile md:px-margin-desktop py-gutter w-full">
@@ -194,11 +198,11 @@
 </div>
 </div>
 <!-- Header/Sorting -->
-<div class="flex justify-between items-center mb-8 pb-4 border-b border-outline-variant/30">
+<div class="flex flex-wrap justify-between items-center gap-4 mb-8 pb-4 border-b border-outline-variant/30">
 <h2 class="text-headline-md font-headline-md text-primary">Catálogo</h2>
 <div class="flex items-center gap-4 text-label-sm font-label-sm text-on-surface-variant">
 <span id="cantidadProductos" aria-live="polite"></span>
-<select id="ordenProductos" aria-label="Ordenar por" class="bg-surface border-outline-variant text-primary text-label-sm font-label-sm p-2 rounded-sm focus:border-primary focus:ring-0">
+<select id="ordenProductos" aria-label="Ordenar por" class="bg-surface border-outline-variant text-primary text-label-sm font-label-sm p-2 pr-8 rounded-sm focus:border-primary focus:ring-0">
 <option value="featured">Ordenar por: Destacados</option>
 <option value="price-asc">Precio: menor a mayor</option>
 <option value="price-desc">Precio: mayor a menor</option>
@@ -211,7 +215,7 @@
 </main>
 </div>
 <!-- Elegir color y talle (CU-012) -->
-<dialog class="w-full max-w-sm p-0 rounded-lg shadow-xl bg-surface-container-lowest backdrop:bg-black/30" id="dialogoVariante" aria-labelledby="varianteNombre">
+<dialog class="w-[calc(100%-2rem)] max-w-sm p-0 rounded-lg shadow-xl bg-surface-container-lowest backdrop:bg-black/30" id="dialogoVariante" aria-labelledby="varianteNombre">
 <form class="flex flex-col gap-4 p-6" method="dialog">
 <img alt="" class="w-full h-64 object-contain rounded bg-surface-container" id="varianteFoto"/>
 <div class="flex gap-2 overflow-x-auto" id="varianteMiniaturas"></div>

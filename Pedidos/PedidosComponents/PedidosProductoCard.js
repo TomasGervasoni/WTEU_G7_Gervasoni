@@ -111,7 +111,7 @@ function tarjetaProductoAdmin(producto, escHtml) {
       ${producto.descripcion
         ? `<p class="text-on-surface-variant text-sm mt-2 line-clamp-2">${escHtml(producto.descripcion)}</p>`
         : ''}
-      <div class="flex gap-2 mt-3">
+      <div class="flex flex-wrap gap-2 mt-3">
         <button class="btn-editar-producto flex items-center gap-1.5 px-3 py-1.5 border border-outline-variant rounded font-label-sm text-label-sm text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
           data-id="${producto.id}" data-nombre="${escHtml(producto.nombre)}" data-precio="${producto.precio}"
           data-descripcion="${escHtml(producto.descripcion || '')}" data-categoria="${escHtml(producto.categoria || '')}"

@@ -47,6 +47,28 @@
     if (nuevo) localStorage.removeItem('wteu_carrito_' + nuevo);
   };
 
+  // Menú lateral desplegable en celular y tablet (panel admin y filtros del catálogo).
+  // En pantallas grandes (lg) el menú queda siempre visible por sus clases.
+  window.iniciarMenuLateral = function (boton, menu) {
+    const fondo = document.createElement('div');
+    fondo.className = 'hidden lg:hidden fixed inset-0 z-[55] bg-black/40';
+    document.body.append(fondo);
+
+    const abrir = abierto => {
+      menu.classList.toggle('-translate-x-full', !abierto);
+      menu.classList.toggle('invisible', !abierto);
+      fondo.classList.toggle('hidden', !abierto);
+      boton.setAttribute('aria-expanded', abierto);
+      (abierto ? menu.querySelector('a, button') : boton).focus();
+    };
+    boton.addEventListener('click', () => abrir(true));
+    fondo.addEventListener('click', () => abrir(false));
+    menu.querySelectorAll('[data-cerrar-menu]').forEach(b => b.addEventListener('click', () => abrir(false)));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && boton.getAttribute('aria-expanded') === 'true') abrir(false);
+    });
+  };
+
   // Helper global para cerrar sesión (admin y cliente)
   window.cerrarSesionAdmin = async function(event) {
     if (event) event.preventDefault();
