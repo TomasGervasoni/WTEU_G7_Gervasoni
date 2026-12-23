@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Dashboard/DashboardServices/DashboardExcel.js
-// Arma el Excel del histórico (CU-028): una hoja Resumen y una hoja por mes con
+// Arma el Excel del histórico (CU-031): una hoja Resumen y una hoja por mes con
 // sus cobros, sus pedidos y sus gráficos.
 // =============================================================================
 

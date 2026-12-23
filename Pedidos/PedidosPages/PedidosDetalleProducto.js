@@ -1,6 +1,6 @@
 // =============================================================================
 // Pedidos/PedidosPages/PedidosDetalleProducto.js
-// JS de página — CU-011 (detalle) + CU-012 (agregar al carrito con talle/color).
+// JS de página — CU-009 (detalle) + CU-010 (agregar al carrito con talle/color).
 // Lee el ID del producto del query string: ?id=123
 // =============================================================================
 
@@ -60,7 +60,7 @@
       producto = data.producto;
       renderizarProducto(producto);
     } catch (err) {
-      console.error('[CU-011 detalle]', err);
+      console.error('[PedidosDetalleProducto]', err);
       document.querySelector('main')?.insertAdjacentHTML('afterbegin',
         `<p class="p-4 text-error font-label-sm">${err.message}</p>`);
     }
@@ -229,6 +229,8 @@
       'rojo': '#dc2626', 'red': '#dc2626',
       'azul': '#2563eb', 'blue': '#2563eb', 'azul-marino': '#1e2a4a', 'melange': '#b5b5b5',
       'verde': '#16a34a', 'green': '#16a34a',
+      'rosa': '#f9a8d4', 'celeste': '#7dd3fc', 'amarillo': '#facc15', 'naranja': '#f97316', 'violeta': '#7c3aed',
+      'bordo': '#7f1d1d', 'bordó': '#7f1d1d', 'beige': '#e7d8bd', 'marron': '#78350f', 'marrón': '#78350f',
     };
     return map[nombre.toLowerCase()] || '#eceef0';
   }

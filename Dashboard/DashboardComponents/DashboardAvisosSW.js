@@ -2,7 +2,7 @@
 
 // Dashboard/DashboardComponents/DashboardAvisosSW.js
 // Corre en segundo plano en el dispositivo del administrador y muestra el aviso
-// cuando entra un pago, aunque la tienda esté cerrada (CU-023).
+// cuando entra un pago, aunque la tienda esté cerrada (CU-026).
 
 const METODOS = { mercadopago: 'Mercado Pago', transferencia: 'Transferencia', efectivo: 'Efectivo' };
 

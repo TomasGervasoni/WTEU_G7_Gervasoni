@@ -1,6 +1,6 @@
 // =============================================================================
 // Cancelacion/CancelacionPages/CancelacionAdminListado.js
-// Panel de gestión de cancelaciones para el administrador (CU-018, CU-019).
+// Panel de gestión de cancelaciones para el administrador (CU-021, CU-022).
 // =============================================================================
 
 (function () {

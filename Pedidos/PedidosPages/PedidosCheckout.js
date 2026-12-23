@@ -1,6 +1,6 @@
 // =============================================================================
 // Pedidos/PedidosPages/PedidosCheckout.js
-// JS de página — CU-013 Generar Pedido.
+// JS de página — CU-011 Generar Pedido.
 // Lee el carrito de localStorage, muestra el resumen y envía el pedido a la API.
 // El formulario tiene IDs definidos en el HTML de Stitch.
 // =============================================================================
@@ -129,7 +129,7 @@
     return null;
   }
 
-  // ── CU-021 — Link de Mercado Pago (null si falla: el pedido queda para pagar en Mis pedidos)
+  // ── CU-024 — Link de Mercado Pago (null si falla: el pedido queda para pagar en Mis pedidos)
   async function obtenerLinkDePago(pedidoId) {
     try {
       const resp = await fetch(`${window.API_URL}/api/v1/pagos/mp/preferencia`, {
@@ -141,12 +141,12 @@
       if (!resp.ok) throw new Error(data.mensaje);
       return data.checkout_url;
     } catch (err) {
-      console.error('[CU-021]', err);
+      console.error('[PedidosCheckout]', err);
       return null;
     }
   }
 
-  // ── CU-013 — Confirmar pedido ─────────────────────────────────────────────
+  // ── CU-011 — Confirmar pedido ─────────────────────────────────────────────
   async function confirmarPedido() {
     const carrito = getCarrito();
     if (carrito.length === 0) {
@@ -199,14 +199,14 @@
         return;
       }
 
-      // CU-013 postcondición éxito: vaciar carrito local e ir a pagar (CU-021)
+      // CU-011 postcondición éxito: vaciar carrito local e ir a pagar (CU-024)
       localStorage.removeItem(CARRITO_KEY);
       if (btnConfirmar) btnConfirmar.textContent = 'Abriendo Mercado Pago...';
       window.location.href = await obtenerLinkDePago(data.pedidoId) ||
         `/Pedidos/PedidosPages/PedidosMisPedidos.html?nuevo=${data.pedidoId}`;
     } catch (err) {
       mostrarError('Error de conexión. Intentá nuevamente.');
-      console.error('[CU-013]', err);
+      console.error('[PedidosCheckout]', err);
     } finally {
       if (btnConfirmar) {
         btnConfirmar.disabled = false;

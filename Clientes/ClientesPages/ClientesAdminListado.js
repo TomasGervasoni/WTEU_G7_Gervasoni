@@ -1,8 +1,8 @@
 // =============================================================================
 // Clientes/ClientesPages/ClientesAdminListado.js
 // JS de página para el panel de administración de clientes.
-// Cubre: CU-006 (alta), CU-007 (editar), CU-008 (listar/buscar),
-//        CU-009 (baja lógica), CU-010 (historial de pedidos — drawer).
+// Cubre: CU-004 (alta), CU-005 (editar), CU-006 (listar/buscar),
+//        CU-007 (baja lógica), CU-008 (historial de pedidos — drawer).
 // Usa window.API_URL definido en config/config.js.
 // NO modifica el diseño visual del HTML de Stitch.
 // =============================================================================
@@ -26,7 +26,7 @@
 
   // ── Inyectar modal de editar + modal de alta (no estaban en el HTML) ───────
   const modalHTML = `
-  <!-- Modal Editar Cliente — CU-007 -->
+  <!-- Modal Editar Cliente — CU-005 -->
   <div id="modalEditar" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm" style="display:none!important">
     <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-md mx-4 rounded-lg max-h-[90dvh] overflow-y-auto">
       <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
@@ -58,7 +58,7 @@
     </div>
   </div>
 
-  <!-- Modal Alta Cliente — CU-006 -->
+  <!-- Modal Alta Cliente — CU-004 -->
   <div id="modalAlta" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm" style="display:none!important">
     <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-md mx-4 rounded-lg max-h-[90dvh] overflow-y-auto">
       <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
@@ -148,7 +148,7 @@
   drawerPanel.querySelector('button')
              ?.addEventListener('click', cerrarDrawer);
 
-  // ── CU-010 — Cargar historial de pedidos en el drawer ─────────────────────
+  // ── CU-008 — Cargar historial de pedidos en el drawer ─────────────────────
   async function cargarHistorial(clienteId) {
     const contenedor = drawerPanel.querySelector('.flex-1.overflow-y-auto .flex.flex-col');
     const titulo     = drawerPanel.querySelector('h3');
@@ -198,7 +198,7 @@
     }
   }
 
-  // ── CU-008 — Cargar tabla de clientes ─────────────────────────────────────
+  // ── CU-006 — Cargar tabla de clientes ─────────────────────────────────────
   async function cargarClientes(busqueda = '') {
     try {
       const url = `${window.API_URL}/api/v1/clientes${busqueda ? `?busqueda=${encodeURIComponent(busqueda)}` : ''}`;
@@ -216,7 +216,7 @@
       todosLosClientes = data.clientes || [];
       renderizarTabla(todosLosClientes);
     } catch (err) {
-      console.error('[CU-008]', err);
+      console.error('[ClientesAdminListado]', err);
       if (tbody) {
         tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-error font-label-sm">${err.message}</td></tr>`;
       }
@@ -299,7 +299,7 @@
     });
   }
 
-  // ── CU-007 — Abrir modal de editar ────────────────────────────────────────
+  // ── CU-005 — Abrir modal de editar ────────────────────────────────────────
   function abrirModalEditar(cliente) {
     clienteEnEdicion = cliente;
     document.getElementById('editId').value        = cliente.id;
@@ -349,7 +349,7 @@
     }
   });
 
-  // ── CU-006 — Modal de alta ─────────────────────────────────────────────────
+  // ── CU-004 — Modal de alta ─────────────────────────────────────────────────
   btnNuevo?.addEventListener('click', () => {
     document.getElementById('formAlta').reset();
     document.getElementById('altaError').style.display = 'none';
@@ -394,7 +394,7 @@
     }
   });
 
-  // ── CU-009 — Dar de baja con confirmación ─────────────────────────────────
+  // ── CU-007 — Dar de baja con confirmación ─────────────────────────────────
   async function darDeBaja(id) {
     const cliente = todosLosClientes.find(c => c.id === id);
     if (!cliente) return;
@@ -414,7 +414,7 @@
     }
   }
 
-  // ── Extensión de CU-009 — Reactivar cliente con confirmación ──────────────
+  // ── Extensión de CU-007 — Reactivar cliente con confirmación ──────────────
   async function reactivar(id) {
     const cliente = todosLosClientes.find(c => c.id === id);
     if (!cliente) return;
@@ -434,7 +434,7 @@
     }
   }
 
-  // ── Búsqueda con debounce (CU-008) ────────────────────────────────────────
+  // ── Búsqueda con debounce (CU-006) ────────────────────────────────────────
   let debounceTimer = null;
   inputBusqueda?.addEventListener('input', () => {
     clearTimeout(debounceTimer);

@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Dashboard/DashboardServices/DashboardServices.js
-// Lógica de orquestación del Dashboard (CU-024).
+// Lógica de orquestación del Dashboard (CU-027).
 // Delega en los otros servicios (cross-module) para obtener las métricas.
 // =============================================================================
 
@@ -25,7 +25,7 @@ async function generarResumenDashboard() {
   };
 }
 
-// CU-028 — Histórico por mes: los pedidos y la plata cobrada
+// CU-031 — Histórico por mes: los pedidos y la plata cobrada
 async function exportarReporteExcel() {
   return armarExcelMensual(await listarPedidosAdmin(), await listarPagos({ estado: 'aprobado' }), mes => obtenerMasVendidos({ meses: 1, mes }));
 }

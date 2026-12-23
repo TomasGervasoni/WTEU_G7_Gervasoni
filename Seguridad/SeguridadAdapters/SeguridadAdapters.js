@@ -11,7 +11,7 @@ const {
   registrarUsuario,
   autenticarUsuario,
   generarJWT,
-  generarTokenRecuperacion,
+  enviarRecuperacion,
   cambiarPasswordConToken,
 } = require('../SeguridadServices/SeguridadServices');
 
@@ -134,29 +134,21 @@ function logout(req, res) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/v1/seguridad/recuperar-password — CU-004 (paso 1: solicitar reset)
+// POST /api/v1/seguridad/recuperar-password — CU-036 (paso 1: solicitar reset)
 // Body: { email }
 // ─────────────────────────────────────────────────────────────────────────────
 async function recuperarPassword(req, res, next) {
   try {
     const { email } = req.body;
-    if (!email) {
+    if (typeof email !== 'string' || !email.trim()) {
       return res.status(400).json({ ok: false, mensaje: 'El email es obligatorio' });
     }
 
-    const resetToken = await generarTokenRecuperacion(email);
-
-    // Respuesta genérica independientemente de si el email existe (evitar enumeración)
-    // En un sistema real: enviar resetToken por email. Para el TP se devuelve en el body.
-    if (resetToken) {
-      console.log(`[CU-004] Token de reset generado para ${email}: ${resetToken}`);
-    }
-
+    // La dirección sale de la configuración, no del pedido: si no, se podría mandar un enlace a otro sitio
+    await enviarRecuperacion(email, (process.env.MP_BACK_URL_BASE || 'http://localhost:3000').replace(/\/$/, ''));
     return res.status(200).json({
       ok: true,
-      mensaje: 'Si el email está registrado, recibirás las instrucciones para restablecer tu contraseña.',
-      // SOLO para el TP: exponer el token en la respuesta para poder probar sin email
-      ...(process.env.NODE_ENV !== 'production' && resetToken ? { resetToken } : {}),
+      mensaje: 'Si el email está registrado, te mandamos un enlace para cambiar la contraseña. Revisá también el correo no deseado.',
     });
   } catch (err) {
     next(err);
@@ -164,13 +156,13 @@ async function recuperarPassword(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/v1/seguridad/cambiar-password — CU-004 (paso 2: usar el token)
+// POST /api/v1/seguridad/cambiar-password — CU-036 (paso 2: usar el token)
 // Body: { token, nuevaPassword }
 // ─────────────────────────────────────────────────────────────────────────────
 async function cambiarPassword(req, res, next) {
   try {
     const { token, nuevaPassword } = req.body;
-    if (!token || !nuevaPassword) {
+    if (typeof token !== 'string' || typeof nuevaPassword !== 'string' || !token || !nuevaPassword) {
       return res.status(400).json({ ok: false, mensaje: 'Token y nueva contraseña son obligatorios' });
     }
     if (nuevaPassword.length < 6) {

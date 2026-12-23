@@ -4,14 +4,14 @@ const crypto = require('crypto');
 
 // =============================================================================
 // Pagos/PagosServices/PagosServices.js
-// Lógica de negocio del módulo Pagos (CU-020, CU-021, CU-022, CU-023).
+// Lógica de negocio del módulo Pagos (CU-023, CU-024, CU-025, CU-026).
 // No conoce Express ni req/res. Accede a PostgreSQL vía pool.
 // =============================================================================
 
 const pool  = require('../../config/db');
 
 // cross-module: Pagos necesita confirmar el pedido al aprobarse un pago,
-// reutilizando la misma función de transición de PedidosServices (CU-016).
+// reutilizando la misma función de transición de PedidosServices (CU-014).
 const { actualizarEstadoPedido, generarPedido } = require('../../Pedidos/PedidosServices/PedidosServices');
 
 // Evita contar dos veces la plata de un pedido que ya está pago
@@ -34,7 +34,7 @@ async function exigirPedidoImpago(pedidoId) {
 const METODOS_MANUALES = ['transferencia', 'efectivo', 'otro'];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-013 + CU-020 — Registrar un pedido hecho fuera de la tienda (admin)
+// CU-032 — Registrar un pedido hecho fuera de la tienda (admin)
 // "pendiente" si todavía no pagó; "confirmado" registra además el pago, que suma a las ventas.
 // Si fallara el pago, el pedido queda "pendiente" y se confirma desde el listado.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -53,7 +53,7 @@ async function registrarVentaManual({ adminId, datosCliente, items, metodo, esta
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-020 — Registrar pago manual (admin)
+// CU-023 — Registrar pago manual (admin)
 // Un administrador registra un pago recibido fuera de MercadoPago
 // (transferencia, efectivo, otro). El pedido pasa a "confirmado".
 // ─────────────────────────────────────────────────────────────────────────────
@@ -118,7 +118,7 @@ async function registrarPagoManual({ pedidoId, metodo, monto, notas, comprobante
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-021 — Crear preferencia de MercadoPago
+// CU-024 — Crear preferencia de MercadoPago
 // Crea una preferencia en la API de MP y devuelve init_point para redirigir al cliente.
 // ─────────────────────────────────────────────────────────────────────────────
 async function crearPreferenciaMercadoPago(pedidoId, usuarioId) {
@@ -222,7 +222,7 @@ async function crearPreferenciaMercadoPago(pedidoId, usuarioId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-021 — Comprobar que el aviso lo firmó MercadoPago (header x-signature)
+// CU-024 — Comprobar que el aviso lo firmó MercadoPago (header x-signature)
 // Sin MP_WEBHOOK_SECRET no se comprueba: el pago igual se consulta en la API de MP.
 // ─────────────────────────────────────────────────────────────────────────────
 function firmaWebhookValida({ firma, requestId, dataId }) {
@@ -238,7 +238,7 @@ function firmaWebhookValida({ firma, requestId, dataId }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-021 / CU-022 — Webhook de MercadoPago
+// CU-024 / CU-025 — Webhook de MercadoPago
 // Recibe la notificación IPN/webhook de MP, consulta el estado real del pago
 // via la API de MP y actualiza nuestra tabla `pagos`.
 // Si el pago es aprobado → transiciona el pedido a "confirmado".
@@ -246,7 +246,7 @@ function firmaWebhookValida({ firma, requestId, dataId }) {
 // TODO (pendiente conocido — AGENTS.md §8): la confirmación automática vía
 // webhook requiere que el endpoint sea accesible desde internet (ngrok / Railway).
 // En desarrollo local sin túnel, MP no puede enviar la notificación y este
-// código nunca se ejecuta. El flujo de prueba local es: CU-022 (validar manual).
+// código nunca se ejecuta. El flujo de prueba local es: CU-025 (validar manual).
 // ─────────────────────────────────────────────────────────────────────────────
 async function procesarWebhookMP(body) {
   const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN;
@@ -337,7 +337,7 @@ async function procesarWebhookMP(body) {
   // conexión; si falla, MP reintenta el aviso y se completa.
   if (estadoInterno === 'aprobado' && pedido.estado === 'pendiente') {
     if (mpPago.currency_id !== 'ARS' || Number(mpPago.transaction_amount) < Number(pedido.total)) {
-      console.error(`[CU-021][webhook] Pedido ${pedidoId}: se pagó ${mpPago.transaction_amount} ${mpPago.currency_id} de ${pedido.total} ARS, no se confirma`);
+      console.error(`[webhook] Pedido ${pedidoId}: se pagó ${mpPago.transaction_amount} ${mpPago.currency_id} de ${pedido.total} ARS, no se confirma`);
       return { procesado: true, pedidoId, estadoInterno, motivo: 'el monto no cubre el pedido' };
     }
     // cross-module: usar actualizarEstadoPedido para respetar el diagrama de estados
@@ -348,7 +348,7 @@ async function procesarWebhookMP(body) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-022 — Validar pago manualmente (admin)
+// CU-025 — Validar pago manualmente (admin)
 // Permite al admin aprobar o rechazar un pago MP pendiente sin esperar el webhook.
 // ─────────────────────────────────────────────────────────────────────────────
 async function validarPago(pagoId, nuevoEstado, adminId) {
@@ -406,7 +406,7 @@ async function validarPago(pagoId, nuevoEstado, adminId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-023 — Consultar historial de pagos (admin)
+// CU-026 — Consultar historial de pagos (admin)
 // Retorna todos los pagos con datos del pedido y cliente.
 // Acepta filtros: estado, metodo, pedido_id.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -448,7 +448,7 @@ async function listarPagos({ estado, metodo, pedidoId } = {}) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-023 — Consultar historial de pagos de UN pedido específico (cliente)
+// CU-026 — Consultar historial de pagos de UN pedido específico (cliente)
 // ─────────────────────────────────────────────────────────────────────────────
 async function listarPagosPedido(pedidoId, usuarioId) {
   // Verificar que el pedido pertenece al usuario
@@ -471,7 +471,7 @@ async function listarPagosPedido(pedidoId, usuarioId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-024 — Ventas para el Dashboard: solo plata cobrada (pagos aprobados),
+// CU-027 — Ventas para el Dashboard: solo plata cobrada (pagos aprobados),
 // en el mes en que se aprobó el pago
 // ─────────────────────────────────────────────────────────────────────────────
 const FECHA_VENTA = `(actualizado_en AT TIME ZONE 'America/Argentina/Buenos_Aires')`;
@@ -505,7 +505,7 @@ function validarPeriodo({ meses, mes }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-025 — Serie del gráfico de ventas: un mes día por día (meses = 1) o los
+// CU-028 — Serie del gráfico de ventas: un mes día por día (meses = 1) o los
 // últimos 6 / 12 meses mes por mes. Incluye los días y meses sin ventas.
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerSerieVentas({ meses, mes }) {
@@ -531,7 +531,7 @@ async function obtenerSerieVentas({ meses, mes }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-025 — Los 10 productos con más unidades vendidas en el mismo período del gráfico.
+// CU-028 — Los 10 productos con más unidades vendidas en el mismo período del gráfico.
 // Cuenta los pedidos cobrados y no cancelados, por la fecha en que se cobraron. Lo que
 // un pedido manual describe a mano (sin producto del catálogo) se agrupa por su texto.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -559,7 +559,7 @@ async function obtenerMasVendidos({ meses, mes }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-024 — Métricas para el Dashboard
+// CU-027 — Métricas para el Dashboard
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerEficienciaPagos() {
   const res = await pool.query(`
@@ -574,7 +574,31 @@ async function obtenerEficienciaPagos() {
   return (validados / total) * 100;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-037 — Registrar Devolución
+// Para pagos manuales de pedidos cancelados: dejan de sumar en las ventas.
+// Las de MercadoPago se hacen allá y llegan solas por el webhook.
+// ─────────────────────────────────────────────────────────────────────────────
+async function registrarDevolucion(pagoId) {
+  const res = await pool.query(
+    `UPDATE pagos pa SET estado = 'devuelto', actualizado_en = NOW()
+     FROM pedidos pe
+     WHERE pa.id = $1 AND pe.id = pa.pedido_id
+       AND pa.estado = 'aprobado' AND pa.metodo <> 'mercadopago' AND pe.estado = 'cancelado'
+     RETURNING pa.*`,
+    [pagoId]
+  );
+  if (res.rows.length === 0) {
+    throw Object.assign(
+      new Error('Solo se puede marcar como devuelto un pago aprobado, por fuera de Mercado Pago, de un pedido cancelado'),
+      { status: 409 }
+    );
+  }
+  return res.rows[0];
+}
+
 module.exports = {
+  registrarDevolucion,
   registrarPagoManual,
   registrarVentaManual,
   crearPreferenciaMercadoPago,

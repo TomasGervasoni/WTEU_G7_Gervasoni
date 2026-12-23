@@ -6,7 +6,7 @@ description: Usar esta skill cada vez que haya que crear un módulo desde cero, 
 # Skill: Crear / extender un módulo de WTEU
 
 ## Cuándo se activa
-- El usuario pide implementar un CU puntual (ej. "implementá el CU-017
+- El usuario pide implementar un CU puntual (ej. "implementá el CU-020
   solicitar cancelación de pedido").
 - El usuario pide crear un módulo que todavía no existe en el proyecto.
 - El usuario pide un endpoint, página o componente nuevo sin indicar en
@@ -62,7 +62,7 @@ description: Usar esta skill cada vez que haya que crear un módulo desde cero, 
 
 Pedido del usuario: *"Implementá el alta de cliente."*
 
-→ Módulo: `Clientes` (CU-006, RF-006)
+→ Módulo: `Clientes` (CU-004, RF-006)
 → Archivos a crear/tocar:
   - `Clientes/ClientesAdapters/ClientesAltaAdapter.js`
   - `Clientes/ClientesServices/ClientesAltaService.js`

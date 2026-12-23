@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Cancelacion/CancelacionContenedor.js — Router del módulo Cancelación
-// CU-017 Solicitar Cancelación, CU-018 Aprobar, CU-019 Rechazar
+// CU-020 Solicitar Cancelación, CU-021 Aprobar, CU-022 Rechazar
 // Montado en app.js como: app.use('/api/v1/cancelacion', CancelacionContenedor)
 // =============================================================================
 
@@ -13,17 +13,17 @@ const adapters = require('./CancelacionAdapters/CancelacionAdapters');
 const { requireAuth, requireRole } = require('../Seguridad/SeguridadServices/SeguridadServices');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-017 — Solicitar cancelación (cliente autenticado)
+// CU-020 — Solicitar cancelación (cliente autenticado)
 // ─────────────────────────────────────────────────────────────────────────────
 router.post('/:pedidoId/solicitar', requireAuth, adapters.solicitar);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-018 — Aprobar solicitud de cancelación (admin)
+// CU-021 — Aprobar solicitud de cancelación (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 router.put('/:id/aprobar', requireAuth, requireRole('administrador'), adapters.aprobar);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-019 — Rechazar solicitud de cancelación (admin)
+// CU-022 — Rechazar solicitud de cancelación (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 router.put('/:id/rechazar', requireAuth, requireRole('administrador'), adapters.rechazar);
 

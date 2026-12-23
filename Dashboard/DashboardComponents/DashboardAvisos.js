@@ -3,7 +3,7 @@
 // =============================================================================
 // Dashboard/DashboardComponents/DashboardAvisos.js
 // Botón para activar o desactivar los avisos de cobros en este dispositivo.
-// cross-module: las suscripciones las guarda Pagos (CU-023).
+// cross-module: las suscripciones las guarda Pagos (CU-026).
 // =============================================================================
 (async function () {
   const boton = document.getElementById('btnAvisos');

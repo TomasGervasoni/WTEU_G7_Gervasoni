@@ -26,15 +26,15 @@ con Antigravity.
 | Módulo | Estado | Notas |
 |---|---|---|
 | Docker + esqueleto (2.0) | ✅ Cerrado | Postgres expuesto en host en **puerto 5433** (5432 lo ocupa un Postgres nativo de Windows). El `.env` del contenedor `api` usa `DB_PORT=5432` (interno, red Docker) — **nunca 5433 en el `.env`**, ese puerto es solo para clientes externos (DBClient). Nodemon con `CHOKIDAR_USEPOLLING=true` + `legacyWatch` para watch confiable en Windows. |
-| Seguridad (2.1) | ✅ Cerrado y probado | CU-001 a CU-005. `requireAuth` valida firma JWT **y** consulta `usuarios.activo` en cada request (no solo al momento de loguear) — así una baja lógica invalida la sesión de inmediato. Cookie con `sameSite`/`secure` condicional por `NODE_ENV` (lax/false en Docker local HTTP, none/true en producción). |
-| Clientes (2.2) | ✅ Cerrado y probado | CU-006 a CU-010. Reactivación de cliente agregada como extensión de CU-009 (mismo WHERE `rol='cliente'` que la baja). `historialPedidosCliente()` usa `PedidosServices.obtenerPedidosPorUsuario()` (cross-module correcto, sin query duplicada). |
-| Pedidos (2.3) | ✅ Cerrado y probado | CU-011 a CU-016. **Sin control de stock** (negocio es DTF bajo demanda, "Gestión de Insumos/Producción" son módulos evolutivos fuera de alcance — no reintroducir validación de stock). Suma de carrito/checkout verificada con productos reales (no números de mockup de Stitch). Subida de imágenes de producto con `multer` implementada (endpoint `POST /admin/productos/:id/imagenes`) pero **sin verificar del todo** — quedó pendiente de probar a fondo, no bloqueante. |
-| Cancelación (2.4) | ✅ Cerrado y probado | CU-017 a CU-019. Usa la tabla original `solicitudes_cancelacion` del `init.sql` (se detectó y corrigió un duplicado `cancelacion_solicitudes` que Antigravity había creado por error en una migración — ya eliminado). El `UNIQUE(pedido_id)` original se reemplazó por un índice único parcial (`WHERE estado='solicitada'`, migración `003_fix_unique_cancelacion.sql`) para permitir una nueva solicitud después de un rechazo. Pantalla de gestión para el admin: `Cancelacion/CancelacionPages/CancelacionAdminListado.html` (no estaba en el mapeo original de Stitch — se creó copiando la base de `PedidosAdminListado` con un ítem de sidebar propio). Botón "Solicitar cancelación" en `PedidosMisPedidos` solo visible si el pedido no está en `entregado` ni `cancelado`. Pendiente cosmético menor: la pantalla `CancelacionSolicitud.html` muestra algunos datos de ejemplo del mockup de Stitch sin reemplazar por los datos reales del pedido — no bloqueante, la solicitud se guarda correctamente en la base. |
-| Pagos (2.5) | ✅ Cerrado y probado | CU-020 a CU-023. Integración con MercadoPago probada con credenciales de **producción** y pago real de $3 ARS (plata efectivamente movida entre cuentas, confirmado). Redirección a `init_point`/`sandbox_init_point` controlada por `MP_ENV` (production/sandbox), independiente de `NODE_ENV` (que debe quedar en `development` para que las cookies del login sigan funcionando en Docker local por HTTP — no confundir ambas variables). Webhook automático (CU-021/022 vía notificación de MP) **no funciona en local** — requiere URL pública (ngrok o Railway), documentado como pendiente conocido; la aprobación de pagos de MercadoPago se hace manualmente desde `PagosAdmin.html` (CU-022). Decisión consciente: los intentos de pago abandonados (usuario entra al checkout y no completa) quedan acumulados como 'pendiente' sin limpieza automática — se evaluó y se descartó por tiempo, no es un olvido. |
-| Dashboard (2.6) | ✅ Cerrado | CU-024 a CU-028. Métricas agregadas viven en cada Service dueño (PedidosServices.obtenerMetricasPedidos, ClientesServices.obtenerMetricasClientes, PagosServices.obtenerEficienciaPagos), DashboardServices orquesta sin duplicar SQL (cross-module correcto). Gráfico de barras (ventas 6 meses) y donut (pedidos por estado) con SVG nativo manipulado por JS. Export a Excel con `exceljs`. Los KPIs de `PedidosAdminListado.html` reutilizan el mismo endpoint `/api/v1/dashboard` en vez de duplicar lógica. **TODOS LOS 28 CU DE LA DOCUMENTACIÓN IMPLEMENTADOS.** |
+| Seguridad (2.1) | ✅ Cerrado y probado | CU-001 a CU-003 y CU-036. `requireAuth` valida firma JWT **y** consulta `usuarios.activo` en cada request (no solo al momento de loguear) — así una baja lógica invalida la sesión de inmediato. Cookie con `sameSite`/`secure` condicional por `NODE_ENV` (lax/false en Docker local HTTP, none/true en producción). |
+| Clientes (2.2) | ✅ Cerrado y probado | CU-004 a CU-008. Reactivación de cliente agregada como extensión de CU-007 (mismo WHERE `rol='cliente'` que la baja). `historialPedidosCliente()` usa `PedidosServices.obtenerPedidosPorUsuario()` (cross-module correcto, sin query duplicada). |
+| Pedidos (2.3) | ✅ Cerrado y probado | CU-009 a CU-019, CU-032, CU-033 y CU-035. **Sin control de stock** (negocio es DTF bajo demanda, "Gestión de Insumos/Producción" son módulos evolutivos fuera de alcance — no reintroducir validación de stock). Suma de carrito/checkout verificada con productos reales (no números de mockup de Stitch). Subida de imágenes de producto con `multer` implementada (endpoint `POST /admin/productos/:id/imagenes`) pero **sin verificar del todo** — quedó pendiente de probar a fondo, no bloqueante. |
+| Cancelación (2.4) | ✅ Cerrado y probado | CU-020 a CU-022. Usa la tabla original `solicitudes_cancelacion` del `init.sql` (se detectó y corrigió un duplicado `cancelacion_solicitudes` que Antigravity había creado por error en una migración — ya eliminado). El `UNIQUE(pedido_id)` original se reemplazó por un índice único parcial (`WHERE estado='solicitada'`, migración `003_fix_unique_cancelacion.sql`) para permitir una nueva solicitud después de un rechazo. Pantalla de gestión para el admin: `Cancelacion/CancelacionPages/CancelacionAdminListado.html` (no estaba en el mapeo original de Stitch — se creó copiando la base de `PedidosAdminListado` con un ítem de sidebar propio). Botón "Solicitar cancelación" en `PedidosMisPedidos` solo visible si el pedido no está en `entregado` ni `cancelado`. Pendiente cosmético menor: la pantalla `CancelacionSolicitud.html` muestra algunos datos de ejemplo del mockup de Stitch sin reemplazar por los datos reales del pedido — no bloqueante, la solicitud se guarda correctamente en la base. |
+| Pagos (2.5) | ✅ Cerrado y probado | CU-023 a CU-026, CU-034 y CU-037. Integración con MercadoPago probada con credenciales de **producción** y pago real de $3 ARS (plata efectivamente movida entre cuentas, confirmado). Redirección a `init_point`/`sandbox_init_point` controlada por `MP_ENV` (production/sandbox), independiente de `NODE_ENV` (que debe quedar en `development` para que las cookies del login sigan funcionando en Docker local por HTTP — no confundir ambas variables). Webhook automático (CU-024/025 vía notificación de MP) **no funciona en local** — requiere URL pública (ngrok o Railway), documentado como pendiente conocido; la aprobación de pagos de MercadoPago se hace manualmente desde `PagosAdmin.html` (CU-025). Decisión consciente: los intentos de pago abandonados (usuario entra al checkout y no completa) quedan acumulados como 'pendiente' sin limpieza automática — se evaluó y se descartó por tiempo, no es un olvido. |
+| Dashboard (2.6) | ✅ Cerrado | CU-027 a CU-031. Métricas agregadas viven en cada Service dueño (PedidosServices.obtenerMetricasPedidos, ClientesServices.obtenerMetricasClientes, PagosServices.obtenerEficienciaPagos), DashboardServices orquesta sin duplicar SQL (cross-module correcto). Gráfico de barras (ventas 6 meses) y donut (pedidos por estado) con SVG nativo manipulado por JS. Export a Excel con `exceljs`. Los KPIs de `PedidosAdminListado.html` reutilizan el mismo endpoint `/api/v1/dashboard` en vez de duplicar lógica. **TODOS LOS 28 CU DE LA DOCUMENTACIÓN IMPLEMENTADOS.** |
 
 ### Pendientes conocidos y decisiones de diseño (para mencionar si preguntan en la defensa)
-- Webhook automático de MercadoPago (CU-021/022): no funciona en local, requiere URL pública (ngrok/Railway). Aprobación de pagos MP se hace manualmente vía `PagosAdmin.html`.
+- Webhook automático de MercadoPago (CU-024/025): no funciona en local, requiere URL pública (ngrok/Railway). Aprobación de pagos MP se hace manualmente vía `PagosAdmin.html`.
 - Falta validar la firma `x-signature` del webhook con el secret de MP (solo relevante si el webhook llega a exponerse públicamente).
 - Intentos de pago con MercadoPago abandonados (usuario entra al checkout y no completa) quedan acumulados como 'pendiente' sin limpieza automática — decisión consciente por tiempo, no un olvido.
 - Sin control de stock/inventario en Pedidos: decisión de diseño correcta, el negocio es impresión DTF bajo demanda; "Gestión de Insumos" y "Producción" son módulos evolutivos fuera de alcance (sección 1.2 del documento). `producto_variantes.stock` existe en el esquema pero no se usa para ningún control.
@@ -364,12 +364,12 @@ segundo plano mientras Antigravity va implementando cada módulo — no
 hace falta reiniciar el contenedor entre módulos (nodemon recarga solo,
 y las tablas ya están creadas desde el arranque).
 
-### 2.1 Módulo Seguridad (CU-001 a CU-005)
+### 2.1 Módulo Seguridad (CU-001 a CU-003 y CU-036)
 
 ```
 Vamos a implementar el módulo Seguridad completo: CU-001 (Registrar
-Usuario), CU-002 (Iniciar Sesión), CU-003 (Cerrar Sesión), CU-004
-(Recuperar contraseña) y CU-005 (Gestionar roles y permisos).
+Usuario), CU-002 (Iniciar Sesión), CU-003 (Cerrar Sesión), CU-036
+(Recuperar contraseña) y RF-004 (Gestionar roles y permisos).
 
 Fuente de verdad: la ficha de cada CU en la sección 3.4 del documento
 (objetivo, precondiciones, postcondiciones, curso normal y
@@ -400,12 +400,12 @@ Registrá el router en app.js. Al terminar, resumime qué archivos
 creaste y qué CU cubre cada uno.
 ```
 
-### 2.2 Módulo Clientes (CU-006 a CU-010)
+### 2.2 Módulo Clientes (CU-004 a CU-008)
 
 ```
-Implementá el módulo Clientes completo: CU-006 (Dar de alta cliente),
-CU-007 (Modificar datos), CU-008 (Consultar cliente), CU-009 (Dar de
-baja cliente) y CU-010 (Consultar historial de pedidos).
+Implementá el módulo Clientes completo: CU-004 (Dar de alta cliente),
+CU-005 (Modificar datos), CU-006 (Consultar cliente), CU-007 (Dar de
+baja cliente) y CU-008 (Consultar historial de pedidos).
 
 Usá las fichas de esos CU del documento como fuente de verdad. El alta
 de cliente ocurre automáticamente cuando un usuario se registra en
@@ -416,11 +416,11 @@ El HTML de la pantalla admin ya está en:
 - Clientes/ClientesPages/ClientesAdminListado.html
 
 Esta pantalla incluye: barra de búsqueda con lupa (nombre/usuario/
-email — CU-008 con filtro), botón "Nuevo cliente" (CU-006), un drawer
-lateral de "Ver historial" (CU-010, historial de pedidos del cliente —
+email — CU-006 con filtro), botón "Nuevo cliente" (CU-004), un drawer
+lateral de "Ver historial" (CU-008, historial de pedidos del cliente —
 para esto vas a necesitar cross-module con PedidosServices; poné el
 comentario `// cross-module` correspondiente) y un modal de "Editar"
-(CU-007). El botón "Dar de baja" en rojo es CU-009 (baja lógica, no
+(CU-005). El botón "Dar de baja" en rojo es CU-007 (baja lógica, no
 DELETE físico).
 
 Tomá ese HTML como base visual y agregale el JS de página
@@ -436,12 +436,12 @@ componente reutilizable). Registrá el router en app.js y resumí los
 archivos creados por CU.
 ```
 
-### 2.3 Módulo Pedidos (CU-011 a CU-016)
+### 2.3 Módulo Pedidos (CU-009 a CU-019, CU-032, CU-033 y CU-035)
 
 ```
-Implementá el módulo Pedidos completo: CU-011 (Visualizar catálogo),
-CU-012 (Agregar al carrito), CU-013 (Generar pedido), CU-014 (Consultar
-estado de pedido), CU-015 (Listar pedidos - admin) y CU-016 (Actualizar
+Implementá el módulo Pedidos completo: CU-009 (Visualizar catálogo),
+CU-010 (Agregar al carrito), CU-011 (Generar pedido), CU-012 (Consultar
+estado de pedido), CU-013 (Listar pedidos - admin) y CU-014 (Actualizar
 estado de pedido - admin).
 
 El HTML de Stitch ya está en:
@@ -456,14 +456,14 @@ El HTML de Stitch ya está en:
 Tomalos como base visual y agregales el JS de página correspondiente.
 
 Notas sobre la pantalla PedidosAdminListado.html: tiene 3 tabs ("Esta
-semana", "Este mes", "Todos los pedidos") — es una variante de CU-015,
+semana", "Este mes", "Todos los pedidos") — es una variante de CU-013,
 no un CU nuevo: el filtro es un WHERE sobre `creado_en` en
 PedidosServices (esta semana / este mes / sin filtro de fecha). También
 tiene una barra de búsqueda por número de pedido o nombre de cliente —
 mismo Service, filtro adicional opcional.
 
 Notas sobre PedidosAdminProductos.html: tiene una barra de búsqueda por
-nombre de producto — variante de CU-011 del lado admin, mismo Service
+nombre de producto — variante de CU-009 del lado admin, mismo Service
 de catálogo con filtro de texto.
 
 Reglas clave del documento a respetar:
@@ -471,14 +471,14 @@ Reglas clave del documento a respetar:
   navegador; al iniciar sesión se sincroniza con el servidor
   (pullFromServer al loguearse, no pushFromServer — cuidado con este
   bug ya detectado antes en el proyecto).
-- CU-013 debe usar una transacción real (BEGIN/COMMIT/ROLLBACK): crea
+- CU-011 debe usar una transacción real (BEGIN/COMMIT/ROLLBACK): crea
   el pedido en estado "pendiente", inserta los pedido_items
   desnormalizando nombre/imagen/precio del producto, y vacía el
   carrito solo si todo salió bien.
-- CU-016 debe validar que la transición de estado sea válida según el
+- CU-014 debe validar que la transición de estado sea válida según el
   diagrama de estados del documento (entregado y cancelado son
   finales, no admiten nuevas transiciones).
-- Solo administrador puede usar CU-015 y CU-016.
+- Solo administrador puede usar CU-013 y CU-014.
 
 Estructura: PedidosContenedor.js, PedidosAdapters/, PedidosServices/,
 PedidosComponents/ (para la tarjeta de producto reutilizable entre
@@ -487,7 +487,7 @@ archivos creados por CU.
 
 IMPORTANTE — deuda técnica a saldar de Clientes: `ClientesServices.js`
 tiene actualmente una query SQL directa contra la tabla `pedidos` para
-resolver CU-010 (historial de pedidos del cliente), con un comentario
+resolver CU-008 (historial de pedidos del cliente), con un comentario
 que dice que se debe reemplazar una vez que exista este módulo. Ahora
 que `PedidosServices` existe, agregá ahí una función exportada (ej.
 `obtenerPedidosPorUsuario(usuarioId)`) e importala desde
@@ -496,11 +496,11 @@ comentario `// cross-module` correspondiente según AGENTS.md. Avisame
 qué cambiaste en `ClientesServices.js` al terminar.
 ```
 
-### 2.4 Módulo Cancelación (CU-017 a CU-019)
+### 2.4 Módulo Cancelación (CU-020 a CU-022)
 
 ```
-Implementá el módulo Cancelación completo: CU-017 (Solicitar
-cancelación), CU-018 (Aprobar cancelación) y CU-019 (Rechazar
+Implementá el módulo Cancelación completo: CU-020 (Solicitar
+cancelación), CU-021 (Aprobar cancelación) y CU-022 (Rechazar
 cancelación).
 
 Usá el diagrama de estados de Cancelación del documento: el estado
@@ -520,22 +520,22 @@ Estructura: CancelacionContenedor.js, CancelacionAdapters/,
 CancelacionServices/. Registrá el router en app.js.
 ```
 
-### 2.5 Módulo Pagos (CU-020 a CU-023)
+### 2.5 Módulo Pagos (CU-023 a CU-026, CU-034 y CU-037)
 
 ```
-Implementá el módulo Pagos completo: CU-020 (Registrar pago manual),
-CU-021 (Procesar y validar pago online con MercadoPago), CU-022
-(Validar pago) y CU-023 (Consultar historial de pagos).
+Implementá el módulo Pagos completo: CU-023 (Registrar pago manual),
+CU-024 (Procesar y validar pago online con MercadoPago), CU-025
+(Validar pago) y CU-026 (Consultar historial de pagos).
 
-PRIORIDAD: implementá primero CU-020 y CU-023 (registro manual y
+PRIORIDAD: implementá primero CU-023 y CU-026 (registro manual y
 consulta de historial) de punta a punta, con su Adapter, Service, ruta
 y JS de página funcionando y probable de testear ahora mismo. Recién
-después seguí con CU-021/CU-022 (MercadoPago). Esto es porque el
+después seguí con CU-024/CU-025 (MercadoPago). Esto es porque el
 registro manual es un camino garantizado de mostrar el módulo
 funcionando aunque el sandbox de MercadoPago tenga algún problema de
 última hora.
 
-CU-021 es el más sensible: seguí exactamente el diagrama de secuencia
+CU-024 es el más sensible: seguí exactamente el diagrama de secuencia
 del documento (crear preferencia → redirigir a MercadoPago → recibir
 webhook → validar notificación → actualizar estado del pedido a
 "confirmado" si se aprueba). Usá las credenciales de test de
@@ -553,14 +553,14 @@ Estructura: PagosContenedor.js, PagosAdapters/, PagosServices/
 app.js.
 ```
 
-### 2.6 Módulo Dashboard (CU-024 a CU-028)
+### 2.6 Módulo Dashboard (CU-027 a CU-031)
 
 ```
-Implementá el módulo Dashboard completo: CU-024 (Visualizar dashboard),
-CU-025 (Reporte de ventas), CU-026 (Reporte de pedidos), CU-027
-(Reporte de clientes) y CU-028 (Exportar reportes a Excel).
+Implementá el módulo Dashboard completo: CU-027 (Visualizar dashboard),
+CU-028 (Reporte de ventas), CU-029 (Reporte de pedidos), CU-030
+(Reporte de clientes) y CU-031 (Exportar reportes a Excel).
 
-Todos los endpoints requieren rol administrador. Para CU-028 generá el
+Todos los endpoints requieren rol administrador. Para CU-031 generá el
 archivo Excel en el backend (biblioteca liviana tipo exceljs) y
 devolvelo como descarga.
 

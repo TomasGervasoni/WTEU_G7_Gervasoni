@@ -1,6 +1,6 @@
 // =============================================================================
 // Pagos/PagosPages/PagosAdmin.js
-// JS de página — CU-020 (Registrar pago manual) + CU-023 (Historial de pagos).
+// JS de página — CU-023 (Registrar pago manual) + CU-026 (Historial de pagos).
 // =============================================================================
 
 (function () {
@@ -91,20 +91,44 @@
               Rechazar
             </button>
           </div>` : ''}
+          ${p.estado === 'aprobado' && p.pedido_estado === 'cancelado' ? `
+          <div class="flex flex-col gap-2 justify-center md:max-w-[200px]">
+            <p class="text-xs text-on-surface-variant">Pedido cancelado${p.metodo === 'mercadopago' ? ': devolvé el dinero desde Mercado Pago y se actualiza solo.' : ''}</p>
+            ${p.metodo === 'mercadopago' ? '' : `
+            <button class="btn-devolver-pago px-4 py-2 border border-outline-variant text-on-surface-variant font-label-sm text-xs uppercase hover:border-primary hover:text-primary rounded transition-colors" data-id="${p.id}">
+              Marcar como devuelto
+            </button>`}
+          </div>` : ''}
         </div>
       </div>`;
     }).join('');
 
-    // Listeners de validación (CU-022)
+    // Listeners de validación (CU-025)
     listaPagos.querySelectorAll('.btn-aprobar-pago').forEach(btn => {
       btn.addEventListener('click', () => validarPago(btn.dataset.id, 'aprobado'));
+    });
+    listaPagos.querySelectorAll('.btn-devolver-pago').forEach(btn => {
+      btn.addEventListener('click', () => devolverPago(btn.dataset.id));
     });
     listaPagos.querySelectorAll('.btn-rechazar-pago').forEach(btn => {
       btn.addEventListener('click', () => validarPago(btn.dataset.id, 'rechazado'));
     });
   }
 
-  // ── CU-023 Cargar historial ────────────────────────────────────────────────
+  // ── CU-037 Registrar devolución ────────────────────────────────────────────
+  async function devolverPago(pagoId) {
+    if (!confirm(`¿Ya le devolviste la plata al cliente? El pago #${pagoId} deja de sumar en las ventas.`)) return;
+    try {
+      const resp = await fetch(`${window.API_URL}/api/v1/pagos/admin/${pagoId}/devolver`, { method: 'PUT', credentials: 'include' });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.mensaje || 'Error al registrar la devolución');
+      await cargarPagos();
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    }
+  }
+
+  // ── CU-026 Cargar historial ────────────────────────────────────────────────
   async function cargarPagos() {
     if (!listaPagos) return;
     listaPagos.innerHTML = `<p class="py-16 text-center text-on-surface-variant font-label-sm animate-pulse">Cargando pagos...</p>`;
@@ -132,7 +156,7 @@
     }
   }
 
-  // ── CU-022 Validar pago ────────────────────────────────────────────────────
+  // ── CU-025 Validar pago ────────────────────────────────────────────────────
   async function validarPago(pagoId, estado) {
     const accion = estado === 'aprobado' ? 'APROBAR' : 'RECHAZAR';
     if (!confirm(`¿Seguro que deseás ${accion} el pago #${pagoId}?`)) return;
@@ -152,7 +176,7 @@
     }
   }
 
-  // ── CU-020 Modal de registro manual ───────────────────────────────────────
+  // ── CU-023 Modal de registro manual ───────────────────────────────────────
   function abrirModal() {
     formPago.reset();
     errorManual.classList.add('hidden');

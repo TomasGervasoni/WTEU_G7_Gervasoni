@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Pedidos/PedidosServices/PedidosServices.js
-// Lógica de negocio del módulo Pedidos (CU-011 a CU-016).
+// Lógica de negocio del módulo Pedidos (CU-009 a CU-019, CU-032, CU-033 y CU-035).
 // No conoce Express ni req/res. Accede a PostgreSQL vía pool.
 // =============================================================================
 
@@ -27,7 +27,7 @@ const TRANSICIONES_VALIDAS = {
   cancelado:      [],   // estado final
 };
 
-// CU-016 — Lo que hace falta tener para armar un pedido
+// CU-033 — Lo que hace falta tener para armar un pedido
 const PREPARACION = ['ropa_base', 'dtf', 'disenos'];
 function validarPreparacion(listos) {
   if (!Array.isArray(listos) || !listos.every(l => PREPARACION.includes(l))) {
@@ -43,7 +43,7 @@ const palabrasBuscadas = busqueda => busqueda.normalize('NFD').replace(/[\u0300-
   .toLowerCase().split(/\s+/).filter(Boolean).map(palabra => `%${palabra}%`);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 — Visualizar catálogo de productos
+// CU-009 — Visualizar catálogo de productos
 // Retorna productos activos con sus variantes e imagen principal.
 // Acepta filtro de texto opcional (búsqueda por nombre o categoría).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -85,7 +85,7 @@ async function listarProductos(busqueda = '') {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — Listar TODOS los productos (activos e inactivos)
+// CU-019 (admin) — Listar TODOS los productos (activos e inactivos)
 // Usado en PedidosAdminProductos.html para gestión de productos.
 // ─────────────────────────────────────────────────────────────────────────────
 async function listarProductosAdmin(busqueda = '') {
@@ -94,7 +94,9 @@ async function listarProductosAdmin(busqueda = '') {
        p.id, p.nombre, p.descripcion, p.categoria, p.tipo_tela, p.precio, p.activo,
        (SELECT url FROM producto_imagenes
         WHERE producto_id = p.id ORDER BY es_principal DESC, orden, id LIMIT 1) AS imagen_principal,
-       (SELECT COUNT(*) FROM producto_imagenes WHERE producto_id = p.id)::int AS total_imagenes
+       (SELECT COUNT(*) FROM producto_imagenes WHERE producto_id = p.id)::int AS total_imagenes,
+       (SELECT COALESCE(json_agg(json_build_object('color', color, 'talle', talle) ORDER BY id), '[]')
+        FROM producto_variantes WHERE producto_id = p.id) AS variantes
      FROM productos p
      WHERE ${TEXTO_PRODUCTO} LIKE ALL($1::text[])
      ORDER BY p.creado_en DESC`,
@@ -104,7 +106,7 @@ async function listarProductosAdmin(busqueda = '') {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 — Obtener un producto por ID (para la página de detalle)
+// CU-009 — Obtener un producto por ID (para la página de detalle)
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerProductoPorId(id) {
   const res = await pool.query(
@@ -137,27 +139,68 @@ async function obtenerProductoPorId(id) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — Crear producto
+// CU-015 (admin) — Crear producto
 // ─────────────────────────────────────────────────────────────────────────────
-async function crearProducto({ nombre, descripcion, categoria, tipo_tela, precio }) {
+async function crearProducto({ nombre, descripcion, categoria, tipo_tela, precio, colores, talles }) {
   if (!nombre || precio == null) {
     const err = new Error('nombre y precio son obligatorios');
     err.status = 400;
     throw err;
   }
   const res = await pool.query(
-    `INSERT INTO productos (nombre, descripcion, categoria, tipo_tela, precio)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING *`,
-    [nombre.trim(), descripcion || null, categoria || null, tipo_tela || null, precio]
+    `WITH nuevo AS (
+       INSERT INTO productos (nombre, descripcion, categoria, tipo_tela, precio)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING *
+     ), variantes AS (
+       INSERT INTO producto_variantes (producto_id, color, talle)
+       SELECT nuevo.id, v.color, v.talle
+       FROM nuevo, jsonb_to_recordset($6) AS v(color TEXT, talle TEXT)
+     )
+     SELECT * FROM nuevo`,
+    [nombre.trim(), descripcion || null, categoria || null, tipo_tela || null, precio,
+     JSON.stringify(armarVariantes(colores, talles))]
   );
   return res.rows[0];
 }
 
+// Todas las combinaciones de color y talle. Si una de las dos listas está vacía, queda sin completar.
+function armarVariantes(colores = [], talles = []) {
+  const [cs, ts] = [[colores, 50], [talles, 10]].map(([lista, largo]) => {
+    if (!Array.isArray(lista) || lista.length > 30 || !lista.every(x => typeof x === 'string' && x.trim() && x.trim().length <= largo)) {
+      throw Object.assign(new Error('Revisá los colores y talles: hasta 30 de cada uno, y cada talle de hasta 10 letras'), { status: 400 });
+    }
+    return [...new Set(lista.map(x => x.trim()))];
+  });
+  if (cs.length + ts.length === 0) return [];
+  return (cs.length ? cs : [null]).flatMap(color => (ts.length ? ts : [null]).map(talle => ({ color, talle })));
+}
+
+// Los pedidos guardan color y talle como texto, así que cambiar las variantes no los altera
+async function reemplazarVariantes(productoId, variantes) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('DELETE FROM producto_variantes WHERE producto_id = $1', [productoId]);
+    await client.query(
+      `INSERT INTO producto_variantes (producto_id, color, talle)
+       SELECT $1, v.color, v.talle FROM jsonb_to_recordset($2) AS v(color TEXT, talle TEXT)`,
+      [productoId, JSON.stringify(variantes)]
+    );
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — Actualizar producto
+// CU-016 (admin) — Actualizar producto
 // ─────────────────────────────────────────────────────────────────────────────
-async function actualizarProducto(id, { nombre, descripcion, categoria, tipo_tela, precio, activo }) {
+async function actualizarProducto(id, { nombre, descripcion, categoria, tipo_tela, precio, activo, colores, talles }) {
+  const variantes = (colores || talles) && armarVariantes(colores, talles); // valida antes de guardar nada
   const res = await pool.query(
     `UPDATE productos
      SET nombre        = COALESCE($1, nombre),
@@ -177,11 +220,12 @@ async function actualizarProducto(id, { nombre, descripcion, categoria, tipo_tel
     err.status = 404;
     throw err;
   }
+  if (variantes) await reemplazarVariantes(id, variantes);
   return res.rows[0];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — Agregar imagen a un producto
+// CU-016 (admin) — Agregar imagen a un producto
 // ─────────────────────────────────────────────────────────────────────────────
 async function agregarImagenProducto(productoId, file) {
   const imagen = await subirImagenProductoCloudinary(file);
@@ -204,7 +248,7 @@ async function agregarImagenProducto(productoId, file) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — Ordenar las imágenes de un producto (la primera es la principal)
+// CU-016 (admin) — Ordenar las imágenes de un producto (la primera es la principal)
 // ─────────────────────────────────────────────────────────────────────────────
 async function ordenarImagenesProducto(productoId, ids) {
   const res = await pool.query(
@@ -219,7 +263,7 @@ async function ordenarImagenesProducto(productoId, ids) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — Eliminar imagen de un producto
+// CU-016 (admin) — Eliminar imagen de un producto
 // ─────────────────────────────────────────────────────────────────────────────
 async function eliminarImagenProducto(productoId, imagenId) {
   const imagen = await pool.query(
@@ -241,7 +285,7 @@ async function eliminarImagenProducto(productoId, imagenId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-012 — Carrito guardado en la cuenta del usuario
+// CU-010 — Carrito guardado en la cuenta del usuario
 // El carrito del visitante vive en localStorage del browser.
 // El navegador trabaja con su copia y la sincroniza con la cuenta (config/config.js),
 // así el cliente ve el mismo carrito en cualquier dispositivo. Se guarda solo qué eligió:
@@ -278,7 +322,7 @@ async function obtenerCarritoUsuario(usuarioId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-013 — Generar pedido
+// CU-011 — Generar pedido
 // Precondición: el carrito no está vacío y el usuario está autenticado.
 // Usa transacción real: BEGIN → crea pedido → inserta items desnormalizados
 // → elimina carrito temporal → COMMIT.
@@ -390,7 +434,7 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-014 — Consultar estado de pedido (cliente ve sus propios pedidos)
+// CU-012 — Consultar estado de pedido (cliente ve sus propios pedidos)
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerPedidosPorUsuario(usuarioId) {
   const res = await pool.query(
@@ -427,7 +471,7 @@ async function obtenerPedidosPorUsuario(usuarioId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-014 — Consultar un pedido específico por ID (verificando que pertenece
+// CU-012 — Consultar un pedido específico por ID (verificando que pertenece
 // al usuario, para que un cliente no pueda ver pedidos de otros).
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerPedidoPorId(pedidoId, usuarioId = null) {
@@ -462,7 +506,7 @@ async function obtenerPedidoPorId(pedidoId, usuarioId = null) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-015 — Listar pedidos (admin) con filtros de pestaña y búsqueda
+// CU-013 — Listar pedidos (admin) con filtros de pestaña y búsqueda
 // filtroFecha: 'semana' | 'mes' | null (todos)
 // busqueda: número de pedido (ID) o nombre de cliente
 // ─────────────────────────────────────────────────────────────────────────────
@@ -522,7 +566,7 @@ async function listarPedidosAdmin({ filtroFecha = null, busqueda = '' } = {}) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-016 — Actualizar estado de pedido (admin)
+// CU-014 — Actualizar estado de pedido (admin)
 // Valida el diagrama de estados antes de aplicar la transición.
 // ─────────────────────────────────────────────────────────────────────────────
 async function actualizarEstadoPedido(pedidoId, nuevoEstado) {
@@ -566,7 +610,7 @@ async function actualizarEstadoPedido(pedidoId, nuevoEstado) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-016 — Tildar lo que ya está listo de un pedido (admin)
+// CU-033 — Tildar lo que ya está listo de un pedido (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 async function actualizarPreparacion(pedidoId, listos) {
   const res = await pool.query(
@@ -580,7 +624,7 @@ async function actualizarPreparacion(pedidoId, listos) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-024 — Métricas para el Dashboard
+// CU-027 — Métricas para el Dashboard
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerMetricasPedidos() {
   const resPedidos = await pool.query(`SELECT COUNT(*) AS total FROM pedidos WHERE estado != '__carrito__'`);
@@ -600,26 +644,26 @@ async function obtenerMetricasPedidos() {
 }
 
 module.exports = {
-  // CU-011
+  // CU-009
   listarProductos,
   listarProductosAdmin,
   obtenerProductoPorId,
   crearProducto,
   actualizarProducto,
-  // CU-012
+  // CU-010
   guardarCarritoUsuario,
   obtenerCarritoUsuario,
-  // CU-013
+  // CU-011
   generarPedido,
-  // CU-014 (también usado por cross-module en ClientesServices)
+  // CU-012 (también usado por cross-module en ClientesServices)
   obtenerPedidosPorUsuario,
   obtenerPedidoPorId,
-  // CU-015
+  // CU-013
   listarPedidosAdmin,
-  // CU-016
+  // CU-014
   actualizarEstadoPedido,
   actualizarPreparacion,
-  // CU-024 (Dashboard)
+  // CU-027 (Dashboard)
   obtenerMetricasPedidos,
   // Diagrama de estados exportado para uso del frontend
   TRANSICIONES_VALIDAS,

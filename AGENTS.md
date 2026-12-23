@@ -10,9 +10,9 @@ personalizada con estampado DTF. Es el Trabajo Práctico Final de la materia
 PP3 (Colegio Universitario IES, Analista de Sistemas, Ciclo 2026).
 
 La documentación del proyecto (Word/PDF con Objetivo-Límites-Alcance,
-Requerimientos Funcionales RF-001 a RF-033, y Casos de Uso CU-001 a CU-028
+Requerimientos Funcionales RF-001 a RF-041, y Casos de Uso CU-001 a CU-037
 con sus diagramas de secuencia/actividad) es la ÚNICA fuente de verdad.
-Antes de programar un caso de uso, releé su ficha en la sección 3.4
+Antes de programar un caso de uso, releé su ficha en la sección 10.4
 (Realización de Casos de Uso) del documento: objetivo, precondiciones,
 postcondiciones de éxito/fracaso, curso normal y alternativas.
 
@@ -69,7 +69,7 @@ Servicios obligatorios en `docker-compose.yml` (raíz del proyecto):
   de un script de inicialización (`db/init.sql`) en
   `/docker-entrypoint-initdb.d/` para crear el esquema (tablas
   `usuarios`, `pedidos`, `pedido_items`, `productos`, etc.) según el
-  DER del documento (sección 3.8).
+  DER del documento (sección 10.8).
 - **`api`**: build desde un `Dockerfile` en la raíz, corre `app.js` con
   Node, expone el puerto `3000:3000`, usa `depends_on: db`, monta el
   código como volumen para hot-reload (`nodemon` en desarrollo) y lee
@@ -209,8 +209,10 @@ WTEU_G7_Gervasoni/
    middleware de autenticación ubicado en `Seguridad/SeguridadServices/`.
 5. Nombrar cada archivo nuevo con el prefijo del módulo
    (ej. `PedidosCarritoAdapter.js`, nunca `carritoAdapter.js` a secas).
-6. Al implementar un CU, citar su ID en el mensaje de respuesta
-   (ej. "Implementando CU-013 Generar Pedido") y respetar el curso normal
+6. Los CU se citan con la numeración del documento y solo en comentarios,
+   nunca en textos que ve el usuario ni en mensajes de consola.
+   Al implementar un CU, citar su ID en el mensaje de respuesta
+   (ej. "Implementando CU-011 Generar Pedido") y respetar el curso normal
    + los flujos alternativos tal como están descriptos en el documento.
 7. Nunca proponer instalar PostgreSQL de forma nativa ni correr `node
    app.js` fuera de Docker como flujo de trabajo estándar — el flujo
@@ -226,17 +228,15 @@ WTEU_G7_Gervasoni/
 
 | Carpeta        | Módulo (doc.)                     | CUs             |
 |-----------------|-----------------------------------|-----------------|
-| Seguridad       | Control de Acceso y Seguridad     | CU-001 a CU-005 |
-| Clientes        | Administración de Clientes        | CU-006 a CU-010 |
-| Pedidos         | Gestión de Pedidos                | CU-011 a CU-016 |
-| Cancelacion     | Cancelación de Pedidos            | CU-017 a CU-019 |
-| Pagos           | Pagos                             | CU-020 a CU-023 |
-| Dashboard       | Reportería y Dashboard            | CU-024 a CU-028 |
+| Seguridad       | Control de Acceso y Seguridad     | CU-001 a CU-003 y CU-036 |
+| Clientes        | Administración de Clientes        | CU-004 a CU-008 |
+| Pedidos         | Gestión de Pedidos                | CU-009 a CU-019, CU-032, CU-033 y CU-035 |
+| Cancelacion     | Cancelación de Pedidos            | CU-020 a CU-022 |
+| Pagos           | Pagos                             | CU-023 a CU-026, CU-034 y CU-037 |
+| Dashboard       | Reportería y Dashboard            | CU-027 a CU-031 |
 
 ## 8. Pendientes conocidos (no resolver salvo pedido explícito)
 
-- Confirmación automática de pago vía webhook de MercadoPago
-  (actualmente el pedido no cambia de estado solo con la notificación).
 - Módulos evolutivos "Gestión de Insumos" y "Producción" (CU-E01 a
   CU-E08) están fuera de alcance de esta versión — no crear sus carpetas
   a menos que el usuario lo pida.

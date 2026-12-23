@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Pagos/PagosContenedor.js — Router del módulo Pagos
-// CU-020 Pago manual, CU-021 MercadoPago, CU-022 Validar pago, CU-023 Historial
+// CU-023 Pago manual, CU-024 MercadoPago, CU-025 Validar pago, CU-026 Historial
 // =============================================================================
 
 const express = require('express');
@@ -15,7 +15,7 @@ const { requireAuth, requireRole } = require('../Seguridad/SeguridadServices/Seg
 
 // ─── Rutas admin ──────────────────────────────────────────────────────────────
 
-// CU-020 — Registrar pago manual
+// CU-023 — Registrar pago manual
 router.post(
   '/admin/manual',
   requireAuth,
@@ -23,7 +23,7 @@ router.post(
   adapters.registrarManual
 );
 
-// CU-013 + CU-020 — Registrar un pedido hecho fuera de la tienda (y su cobro, si ya pagó)
+// CU-032 — Registrar un pedido hecho fuera de la tienda (y su cobro, si ya pagó)
 router.post(
   '/admin/venta',
   requireAuth,
@@ -31,13 +31,13 @@ router.post(
   adapters.registrarVenta
 );
 
-// CU-023 — Avisos de cobros en el dispositivo del administrador
+// CU-034 — Avisos de cobros en el dispositivo del administrador
 router.get('/admin/avisos', requireAuth, requireRole('administrador'), adapters.claveAvisos);
 router.post('/admin/avisos', requireAuth, requireRole('administrador'), adapters.activarAvisos);
 router.delete('/admin/avisos', requireAuth, requireRole('administrador'), adapters.desactivarAvisos);
 router.get('/admin/avisos/ultimo-cobro', requireAuth, requireRole('administrador'), adapters.ultimoCobro);
 
-// CU-022 — Validar pago MP manualmente
+// CU-025 — Validar pago MP manualmente
 router.put(
   '/admin/:pagoId/validar',
   requireAuth,
@@ -45,7 +45,15 @@ router.put(
   adapters.validar
 );
 
-// CU-023 — Historial completo de pagos (admin)
+// CU-037 — Marcar como devuelto el pago de un pedido cancelado
+router.put(
+  '/admin/:pagoId/devolver',
+  requireAuth,
+  requireRole('administrador'),
+  adapters.devolver
+);
+
+// CU-026 — Historial completo de pagos (admin)
 router.get(
   '/admin/historial',
   requireAuth,
@@ -55,26 +63,26 @@ router.get(
 
 // ─── Rutas cliente ────────────────────────────────────────────────────────────
 
-// CU-021 — Crear preferencia MercadoPago
+// CU-024 — Crear preferencia MercadoPago
 router.post(
   '/mp/preferencia',
   requireAuth,
   adapters.crearPreferencia
 );
 
-// CU-021 — Webhook MercadoPago (sin auth — llamado por MP, no por el cliente)
+// CU-024 — Webhook MercadoPago (sin auth — llamado por MP, no por el cliente)
 router.post(
   '/mp/webhook',
   adapters.webhook
 );
 
-// CU-021 — Retorno desde MercadoPago (redirect)
+// CU-024 — Retorno desde MercadoPago (redirect)
 router.get(
   '/mp/retorno',
   adapters.retornoMP
 );
 
-// CU-023 — Historial de pagos de un pedido específico (cliente)
+// CU-026 — Historial de pagos de un pedido específico (cliente)
 router.get(
   '/pedido/:pedidoId',
   requireAuth,

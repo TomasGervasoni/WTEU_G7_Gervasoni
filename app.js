@@ -76,27 +76,27 @@ app.get('/', (_req, res) => {
 // Routers de módulos — se descomentan a medida que se implementan
 // ---------------------------------------------------------------------------
 
-// CU-001 a CU-005 — Seguridad
+// CU-001 a CU-003 y CU-036 — Seguridad
 const SeguridadContenedor = require('./Seguridad/SeguridadContenedor');
 app.use('/api/v1/seguridad', SeguridadContenedor);
 
-// CU-006 a CU-010 — Clientes
+// CU-004 a CU-008 — Clientes
 const ClientesContenedor = require('./Clientes/ClientesContenedor');
 app.use('/api/v1/clientes', ClientesContenedor);
 
-// CU-011 a CU-016 — Pedidos
+// CU-009 a CU-019, CU-032, CU-033 y CU-035 — Pedidos
 const PedidosContenedor = require('./Pedidos/PedidosContenedor');
 app.use('/api/v1/pedidos', PedidosContenedor);
 
-// CU-017 a CU-019 — Cancelación
+// CU-020 a CU-022 — Cancelación
 const CancelacionContenedor = require('./Cancelacion/CancelacionContenedor');
 app.use('/api/v1/cancelacion', CancelacionContenedor);
 
-// CU-020 a CU-023 — Pagos
+// CU-023 a CU-026, CU-034 y CU-037 — Pagos
 const PagosContenedor = require('./Pagos/PagosContenedor');
 app.use('/api/v1/pagos', PagosContenedor);
 
-// CU-024 a CU-028 — Dashboard
+// CU-027 a CU-031 — Dashboard
 const DashboardContenedor = require('./Dashboard/DashboardContenedor');
 app.use('/api/v1/dashboard', DashboardContenedor);
 
