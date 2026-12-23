@@ -21,14 +21,7 @@
 
   function saveCarrito(items) {
     localStorage.setItem(CARRITO_KEY, JSON.stringify(items));
-    actualizarBadge();
-  }
-
-  function actualizarBadge() {
-    const total = getCarrito().reduce((s, i) => s + i.cantidad, 0);
-    document.querySelectorAll('.absolute.rounded-full').forEach(el => {
-      if (el.textContent.match(/^\d+$/)) el.textContent = String(total);
-    });
+    window.actualizarBadgeCarrito();
   }
 
   // ── Leer query string ─────────────────────────────────────────────────────
@@ -235,6 +228,5 @@
     if (icon?.textContent.trim() === 'person') a.href = '/Seguridad/SeguridadPages/SeguridadLogin.html';
   });
 
-  actualizarBadge();
   cargarProducto();
 })();

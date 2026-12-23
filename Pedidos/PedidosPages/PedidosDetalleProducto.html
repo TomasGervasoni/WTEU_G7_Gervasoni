@@ -116,52 +116,17 @@
 </head>
 <body class="bg-background text-on-background antialiased pt-16 flex flex-col min-h-screen">
 <!-- TopNavBar -->
-<nav class="fixed top-0 left-0 w-full z-50 bg-primary dark:bg-primary-container">
-<div class="max-w-7xl mx-auto w-full flex justify-between items-center px-margin-mobile md:px-margin-desktop h-16">
-<div class="flex items-center gap-gutter">
-<a class="text-headline-md font-headline-md font-extrabold tracking-tighter text-on-primary dark:text-on-primary-container" href="PedidosCatalogo.html">TOWN ESTILO URBANO</a>
-</div>
-<!-- Navigation Links -->
-<div class="hidden md:flex gap-gutter items-center">
-<a class="text-on-primary-container dark:text-on-primary-fixed-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200 text-label-sm font-label-sm uppercase" href="PedidosCatalogo.html">Catálogo</a>
-</div>
-<!-- Trailing Icons -->
-<div class="flex gap-gutter items-center text-on-primary dark:text-on-primary-container">
-<button class="hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200 opacity-80" onclick="window.location.href='PedidosCarrito.html'">
-<span translate="no" class="material-symbols-outlined">shopping_bag</span>
-</button>
-<button class="hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200 opacity-80" onclick="window.location.href='PedidosMisPedidos.html'" title="Mis Pedidos">
-<span translate="no" class="material-symbols-outlined">receipt_long</span>
-</button>
-<button class="hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200 opacity-80" onclick="window.location.href='../../Seguridad/SeguridadPages/SeguridadLogin.html'">
-<span translate="no" class="material-symbols-outlined">person</span>
-</button>
-</div>
-</div>
-</nav>
+<script src="/Pedidos/PedidosComponents/PedidosHeader.js"></script>
 <!-- Main Content -->
 <main class="pt-16 min-h-screen px-margin-mobile md:px-margin-desktop py-gutter max-w-7xl mx-auto w-full">
 <div class="flex flex-col lg:flex-row gap-gutter lg:gap-12 w-full pt-8 lg:pt-12">
 <!-- Left: Images Gallery (Bento/Asymmetric style) -->
 <div class="w-full lg:w-3/5 flex flex-col-reverse md:flex-row gap-gutter h-auto lg:h-[800px]">
 <!-- Thumbnails (Vertical on desktop, horizontal on mobile) -->
-<div class="flex md:flex-col gap-base overflow-x-auto md:overflow-y-auto w-full md:w-[120px] shrink-0 no-scrollbar">
-<button class="w-[80px] md:w-full aspect-[3/4] rounded bg-surface border border-outline-variant hover:border-primary transition-colors overflow-hidden focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
-<img class="w-full h-full object-cover" data-alt="A detailed, high-contrast flat lay photograph of a minimalist black oversized hoodie on a pristine white background. The lighting is studio quality, highlighting the heavy cotton fabric texture and precise stitching. The aesthetic is modern, urban, and sophisticated, reflecting a high-end streetwear brand." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC69WDGGSbvtLrQSB0yb1OareG_OsGv2W13sk5mxZa3-yfJDu_vWO8DEpJoKJaXkJRNaVfoHC5JyaX3Qgig4bAOazCW3v35AZG4_HsFCxIpOn1GPsIFIYC8OQAvtvhO1bLwdwQq0utLvhTrey1Vmgit9bRazk86zQEP7o9gjxC_UZZpZoYr7hxSnjpW0nbOFmi62OsNrkeiICfDsYIHP--M_0WxW22Lhw5ffUR7XOZKjg_XyCvBM64"/>
-</button>
-<button class="w-[80px] md:w-full aspect-[3/4] rounded bg-surface border border-surface-variant hover:border-primary transition-colors overflow-hidden focus:outline-none opacity-60 hover:opacity-100">
-<img class="w-full h-full object-cover" data-alt="A close-up studio shot of the back of a black oversized streetwear hoodie. The image focuses on the architectural drape of the heavy fabric and the subtle, clean lines of the hood construction. Shot against a bright, minimalist white background with sharp, directional lighting to emphasize the garment's quality." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHXRSB8jg_KQq2zgmnNfaCJcFYOHTB_5uISYfafBcd183iSLjCW1-F6QM2f9ymneitaXU5HuiUiT11BvWGVvpl-ZmmgbBwMt-QxkvAcBSaq9LGfM6coRnJVULb1IO6XIt6Ln02GEeA0RiWpTXnVt8dUHBGJo-fBsPQJGyg4UvPembWuTyDRs-3auq-YYF_x3bLRmimyOGEvDlEAxu3q23ffjXHryeDl-Ns_GYOwhY1NKkno0UxdsE"/>
-</button>
-<button class="w-[80px] md:w-full aspect-[3/4] rounded bg-surface border border-surface-variant hover:border-primary transition-colors overflow-hidden focus:outline-none opacity-60 hover:opacity-100">
-<img class="w-full h-full object-cover" data-alt="A detailed macro photograph showing the cuff and hem detailing of a premium black oversized hoodie. The high-resolution image captures the ribbed texture of the cuffs and the dense weave of the cotton fabric. The background is a soft, light grey (#F8FAFC) to create a seamless, minimalist aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCc0vFh_8XKQ-jPp9I0Xhk-n89p727512x6mqpRsyK6ljwkt4agvoHGzZwemC5DnOLCD3w7M7G2oL5WxFKXy0YTXyQC0AyCFb_gQFFwD4p9HjkX46E6WGvv72S3SCoUTsGce_OG5peUT2K6dwxi_0SbKuztTNFTFeL67rQWtLBBVwTnUlKj_R57ak9B3tHMxTa6Svl94cKcUFJQyP20yczs4KkI2eftFalXs5cezyMViCB8nJ3KLuo"/>
-</button>
-<button class="w-[80px] md:w-full aspect-[3/4] rounded bg-surface border border-surface-variant hover:border-primary transition-colors overflow-hidden focus:outline-none opacity-60 hover:opacity-100">
-<img class="w-full h-full object-cover" data-alt="A lifestyle shot of a model wearing a black oversized hoodie, framed from the torso up, standing in a stark, minimalist concrete space. The lighting is cool and diffused, creating a modern, architectural feel. The focus remains on the structural silhouette of the hoodie against the pale, neutral background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPRj0-NUWPGc_PvGlCbZeXr0Cy1sqNxomCOu0_DVxaZQnoHW6izNS8nET9hMgHtG7MEzl4l15w4Zoc0UFKQjELN-38dvIZJI9MPxgwEz74IzVR7OExIL3mk98BQ1_4vcH6FlD-2mhEIvWlmEIAUkUh4kCMu-_UGiUnvvc8w_JJ3p8CT2grJiDfl_PAjmGmQNI2UIile8WSiUGLjpqM8ghfnSj9UuYBRqMqvPqAvlikuA0gvtte2tE"/>
-</button>
-</div>
+<div class="flex md:flex-col gap-base overflow-x-auto md:overflow-y-auto w-full md:w-[120px] shrink-0 no-scrollbar"></div>
 <!-- Main Image -->
 <div class="w-full flex-grow rounded bg-surface border border-surface-variant overflow-hidden relative shadow-[0_4px_20px_rgba(15,20,32,0.05)]">
-<img id="imagenPrincipal" class="w-full h-full object-cover" data-alt="Main image" src=""/>
+<img id="imagenPrincipal" class="w-full h-full object-cover" alt=""/>
 </div>
 </div>
 <!-- Right: Product Details -->

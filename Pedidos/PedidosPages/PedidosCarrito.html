@@ -167,27 +167,7 @@
 </head>
 <body class="bg-background text-on-background antialiased min-h-screen flex flex-col pt-16">
 <!-- TopNavBar (Shared Component) -->
-<nav class="bg-primary dark:bg-primary-container text-headline-md font-headline-md font-extrabold tracking-tighter text-on-primary dark:text-on-primary-container fixed top-0 left-0 w-full z-50">
-<div class="max-w-7xl mx-auto w-full flex justify-between items-center px-margin-mobile md:px-margin-desktop h-16">
-<div class="flex items-center gap-6">
-<a href="PedidosCatalogo.html" class="text-headline-md font-headline-md font-extrabold tracking-tighter text-on-primary dark:text-on-primary-container">TOWN ESTILO URBANO</a>
-<div class="hidden md:flex items-center gap-4 ml-8">
-<a class="text-on-primary-container dark:text-on-primary-fixed-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200 text-label-sm font-label-sm uppercase" href="PedidosCatalogo.html">Catálogo</a>
-</div>
-</div>
-<div class="flex items-center gap-4">
-<button class="text-on-primary-container dark:text-on-primary-fixed-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200" onclick="window.location.href='PedidosCarrito.html'">
-<span translate="no" class="material-symbols-outlined">shopping_bag</span>
-</button>
-<button class="text-on-primary-container dark:text-on-primary-fixed-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200" onclick="window.location.href='PedidosMisPedidos.html'" title="Mis Pedidos">
-<span translate="no" class="material-symbols-outlined">receipt_long</span>
-</button>
-<button class="text-on-primary-container dark:text-on-primary-fixed-variant opacity-80 hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200" onclick="window.location.href='../../Seguridad/SeguridadPages/SeguridadLogin.html'">
-<span translate="no" class="material-symbols-outlined">person</span>
-</button>
-</div>
-</div>
-</nav>
+<script src="/Pedidos/PedidosComponents/PedidosHeader.js"></script>
 <main class="flex-grow w-full max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop py-12 flex flex-col gap-8">
 <!-- Header & Back Link -->
 <div class="flex flex-col gap-4">
@@ -199,69 +179,14 @@
 </div>
 <div class="flex flex-col lg:flex-row gap-gutter items-start">
 <!-- Cart Items List -->
-<div class="w-full lg:w-2/3 flex flex-col gap-4">
-<!-- Cart Item 1 -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col sm:flex-row items-center gap-6 shadow-[0_4px_20px_rgba(15,20,32,0.05)]">
-<img class="w-24 h-24 object-cover rounded bg-surface-container-low flex-shrink-0" data-alt="A minimalist product shot of a black heavy cotton urban hoodie. The hoodie is neatly folded on a pristine white surface, photographed from top down with bright, high-key studio lighting. The aesthetic is clean, modern, and high-end street fashion, emphasizing the texture of the fabric." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBobVmgghRA0isj9k7pNlb4LF8HF5CNfClIibCqOoA0Sb9RpxeRZSFND4d9j17vdnaBbJIzP7GzJ6qWQ6lmiUoAInO5ri85-SKVewGnMo0syb2qz7fGoA8JdaX_0YmOcrKJFy1IGUSPk5kJu9DUgRVaXouNF2IoeYNN8uuSez4c8OfwNqvAa6Mxq91JF2LYbiljwb7RNXujpkDb31od9JxIQ-iF0SP1OXI6_WCAsNwa8ZVFBxufdrM"/>
-<div class="flex-grow flex flex-col gap-2 w-full">
-<div class="flex justify-between items-start w-full">
-<div>
-<h3 class="text-body-lg font-body-lg text-primary font-medium">Heavyweight Concrete Hoodie</h3>
-<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Color: Midnight Black / Size: L</p>
-</div>
-<span class="text-body-lg font-body-lg font-semibold text-primary ml-4">$125.00</span>
-</div>
-<div class="flex justify-between items-center mt-2 w-full">
-<div class="flex items-center border border-outline-variant rounded-DEFAULT h-8 bg-surface-container-lowest">
-<button class="w-8 h-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors">
-<span translate="no" class="material-symbols-outlined text-[16px]">remove</span>
-</button>
-<span class="w-8 text-center text-label-sm font-label-sm text-primary">1</span>
-<button class="w-8 h-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors">
-<span translate="no" class="material-symbols-outlined text-[16px]">add</span>
-</button>
-</div>
-<button class="text-error hover:text-on-error-container transition-colors flex items-center gap-1">
-<span translate="no" class="material-symbols-outlined text-[20px]">delete</span>
-</button>
-</div>
-</div>
-</div>
-<!-- Cart Item 2 -->
-<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col sm:flex-row items-center gap-6 shadow-[0_4px_20px_rgba(15,20,32,0.05)]">
-<img class="w-24 h-24 object-cover rounded bg-surface-container-low flex-shrink-0" data-alt="A minimalist product shot of an off-white oversized t-shirt with subtle branding. The t-shirt is laid flat on a pristine white surface, photographed from top down with bright, high-key studio lighting. The aesthetic is clean, modern, and high-end street fashion, emphasizing the premium drape of the garment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC7ulRFC7a2ZOqmh88NLwJQYufU8FJL-5p4D4WAfzuyf6mcml7ERncY1Tf_e3131EVkRRn93OmdmGFl3UnjxOYmhveZHt_OsXSXQBFCFvjIM3WWrXXLZvIoEtGJghh7xXUvjA2UM-HnmC8_ZO9y6ytP680jjNHt-CDDn4LURTamce59jZxbHsIOgz0SKuXYc0GeQofWrP3MgqzHq9D3PHn2jZ2KVc16gY0uNLr_wt2nD7sE-YHolzY"/>
-<div class="flex-grow flex flex-col gap-2 w-full">
-<div class="flex justify-between items-start w-full">
-<div>
-<h3 class="text-body-lg font-body-lg text-primary font-medium">Oversized Architect Tee</h3>
-<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Color: Bone White / Size: XL</p>
-</div>
-<span class="text-body-lg font-body-lg font-semibold text-primary ml-4">$65.00</span>
-</div>
-<div class="flex justify-between items-center mt-2 w-full">
-<div class="flex items-center border border-outline-variant rounded-DEFAULT h-8 bg-surface-container-lowest">
-<button class="w-8 h-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors">
-<span translate="no" class="material-symbols-outlined text-[16px]">remove</span>
-</button>
-<span class="w-8 text-center text-label-sm font-label-sm text-primary">2</span>
-<button class="w-8 h-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors">
-<span translate="no" class="material-symbols-outlined text-[16px]">add</span>
-</button>
-</div>
-<button class="text-error hover:text-on-error-container transition-colors flex items-center gap-1">
-<span translate="no" class="material-symbols-outlined text-[20px]">delete</span>
-</button>
-</div>
-</div>
-</div>
-</div>
+<div class="w-full lg:w-2/3 flex flex-col gap-4"></div>
 <!-- Checkout Summary Card -->
 <div class="w-full lg:w-1/3 bg-surface-container-lowest border border-outline-variant rounded-lg p-6 shadow-[0_4px_20px_rgba(15,20,32,0.05)] sticky top-24">
 <h2 class="text-headline-md font-headline-md text-primary mb-6">Resumen del pedido</h2>
 <div class="flex flex-col gap-4 mb-6">
 <div class="flex justify-between items-center text-body-md font-body-md text-on-surface-variant">
 <span>Subtotal</span>
-<span>$255.00</span>
+<span></span>
 </div>
 <div class="flex justify-between items-center text-body-md font-body-md text-on-surface-variant">
 <span>Envío</span>
@@ -271,7 +196,7 @@
 <div class="border-t border-outline-variant pt-4 mb-8">
 <div class="flex justify-between items-center text-body-lg font-body-lg font-bold text-primary">
 <span>Total</span>
-<span>$255.00</span>
+<span></span>
 </div>
 <p class="text-label-sm font-label-sm text-on-surface-variant mt-2 text-right">IVA incluido si corresponde</p>
 </div>
