@@ -158,6 +158,12 @@
       }
     }
 
+    // Con una sola opción no hay nada que elegir: queda seleccionada
+    [colorContainer, talleContainer].forEach(contenedor => {
+      const opciones = contenedor?.querySelectorAll('button') || [];
+      if (opciones.length === 1) opciones[0].click();
+    });
+
     // Botón "Agregar al carrito" (o WhatsApp si se cotiza o se personaliza)
     if (btnAgregar && vaPorWhatsapp(p)) {
       document.getElementById('productoOpciones').innerHTML =
