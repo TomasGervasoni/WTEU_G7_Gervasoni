@@ -72,8 +72,8 @@
         class="text-left text-label-sm font-label-sm px-3 py-2 rounded-lg [overflow-wrap:anywhere] text-on-surface-variant hover:bg-surface-container-low aria-pressed:bg-surface-container-high aria-pressed:text-primary aria-pressed:font-bold">${escHtml(c) || 'Todos los productos'}</button>`).join('');
   }
 
-  // Los productos a consultar se ordenan por el piso de su rango
-  const precioOrden = p => Number(p.precio) || 29000;
+  // Los que tienen el precio en palabras se ordenan por el primer número que figure
+  const precioOrden = p => Number(p.precio) || Number(p.precio_texto?.replace(/\./g, '').match(/\d+/)?.[0]) || 0;
 
   // Misma búsqueda que en el panel: palabras en cualquier orden y sin importar acentos
   const sinAcentos = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
