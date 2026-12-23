@@ -32,7 +32,7 @@
       <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
         <h2 class="font-headline-md text-headline-md text-primary">Editar cliente</h2>
         <button id="btnCerrarModal" class="p-2 hover:bg-surface-variant rounded-full text-on-surface transition-colors">
-          <span class="material-symbols-outlined">close</span>
+          <span translate="no" class="material-symbols-outlined">close</span>
         </button>
       </div>
       <form id="formEditar" class="p-6 space-y-4">
@@ -64,7 +64,7 @@
       <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
         <h2 class="font-headline-md text-headline-md text-primary">Nuevo cliente</h2>
         <button id="btnCerrarModalAlta" class="p-2 hover:bg-surface-variant rounded-full text-on-surface transition-colors">
-          <span class="material-symbols-outlined">close</span>
+          <span translate="no" class="material-symbols-outlined">close</span>
         </button>
       </div>
       <form id="formAlta" class="p-6 space-y-4">
@@ -255,17 +255,17 @@
         <td class="p-4 text-right">
           <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
             <button class="btn-historial p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-variant rounded-md transition-colors" title="Ver historial" data-id="${c.id}">
-              <span class="material-symbols-outlined text-[20px]">history</span>
+              <span translate="no" class="material-symbols-outlined text-[20px]">history</span>
             </button>
             <button class="btn-editar p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-variant rounded-md transition-colors" title="Editar" data-id="${c.id}">
-              <span class="material-symbols-outlined text-[20px]">edit</span>
+              <span translate="no" class="material-symbols-outlined text-[20px]">edit</span>
             </button>
             ${c.activo ? `
             <button class="btn-baja p-1.5 text-error hover:bg-error-container rounded-md transition-colors" title="Dar de baja" data-id="${c.id}">
-              <span class="material-symbols-outlined text-[20px]">person_off</span>
+              <span translate="no" class="material-symbols-outlined text-[20px]">person_off</span>
             </button>` : `
             <button class="btn-reactivar p-1.5 text-secondary hover:bg-secondary-container/20 rounded-md transition-colors" title="Reactivar cliente" data-id="${c.id}">
-              <span class="material-symbols-outlined text-[20px]">person_add</span>
+              <span translate="no" class="material-symbols-outlined text-[20px]">person_add</span>
             </button>`}
           </div>
         </td>

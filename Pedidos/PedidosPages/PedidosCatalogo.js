@@ -105,7 +105,7 @@
           btn.textContent = '✓ Agregado';
           btn.disabled = true;
           setTimeout(() => {
-            btn.innerHTML = `<span class="material-symbols-outlined text-[18px]">add_shopping_cart</span> Agregar`;
+            btn.innerHTML = `<span translate="no" class="material-symbols-outlined text-[18px]">add_shopping_cart</span> Agregar`;
             btn.disabled = false;
           }, 1200);
         });

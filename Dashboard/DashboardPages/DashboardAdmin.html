@@ -104,17 +104,17 @@
 
         <!-- Main Menu -->
         <nav class="flex-1 flex flex-col gap-1">
-            <a href="../../Dashboard/DashboardPages/DashboardAdmin.html" class="flex items-center gap-3 px-4 h-[48px] rounded-xl transition-colors duration-200 bg-[#00ff85] text-black"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span><span class="font-headline-lg text-[16px] font-medium">Resumen</span></a>
-            <a href="../../Pedidos/PedidosPages/PedidosAdminProductos.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span><span class="font-headline-lg text-[16px] font-medium">Productos</span></a>
-            <a href="../../Pedidos/PedidosPages/PedidosAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_cart</span><span class="font-headline-lg text-[16px] font-medium">Pedidos</span></a>
-            <a href="../../Clientes/ClientesPages/ClientesAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span><span class="font-headline-lg text-[16px] font-medium">Clientes</span></a>
-            <a href="../../Cancelacion/CancelacionPages/CancelacionAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">cancel</span><span class="font-headline-lg text-[16px] font-medium">Cancelaciones</span></a>
-            <a href="../../Pagos/PagosPages/PagosAdmin.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span><span class="font-headline-lg text-[16px] font-medium">Pagos</span></a>
+            <a href="../../Dashboard/DashboardPages/DashboardAdmin.html" class="flex items-center gap-3 px-4 h-[48px] rounded-xl transition-colors duration-200 bg-[#00ff85] text-black"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span><span class="font-headline-lg text-[16px] font-medium">Resumen</span></a>
+            <a href="../../Pedidos/PedidosPages/PedidosAdminProductos.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span><span class="font-headline-lg text-[16px] font-medium">Productos</span></a>
+            <a href="../../Pedidos/PedidosPages/PedidosAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_cart</span><span class="font-headline-lg text-[16px] font-medium">Pedidos</span></a>
+            <a href="../../Clientes/ClientesPages/ClientesAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span><span class="font-headline-lg text-[16px] font-medium">Clientes</span></a>
+            <a href="../../Cancelacion/CancelacionPages/CancelacionAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">cancel</span><span class="font-headline-lg text-[16px] font-medium">Cancelaciones</span></a>
+            <a href="../../Pagos/PagosPages/PagosAdmin.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span><span class="font-headline-lg text-[16px] font-medium">Pagos</span></a>
         </nav>
 
         <!-- Footer -->
         <div class="mt-auto pt-6 border-t border-outline-variant flex flex-col gap-1">
-            <button onclick="cerrarSesionAdmin(event)" class="w-full flex items-center gap-3 px-4 h-[48px] rounded-lg text-error hover:bg-error/5 transition-colors duration-200 cursor-pointer"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span><span class="font-headline-lg text-[16px] font-medium">Salir</span></button>
+            <button onclick="cerrarSesionAdmin(event)" class="w-full flex items-center gap-3 px-4 h-[48px] rounded-lg text-error hover:bg-error/5 transition-colors duration-200 cursor-pointer"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span><span class="font-headline-lg text-[16px] font-medium">Salir</span></button>
         </div>
     </aside>
 
@@ -126,7 +126,7 @@
             <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <h1 class="font-display-lg text-headline-lg-mobile md:text-display-lg text-primary">Dashboard de Gestión</h1>
                 <button id="btnExportarExcel" class="bg-primary text-on-primary hover:bg-primary/90 transition-all rounded px-6 py-2.5 flex items-center gap-2 font-label-sm text-label-sm uppercase tracking-wider">
-                    <span class="material-symbols-outlined text-[18px]">download</span>
+                    <span translate="no" class="material-symbols-outlined text-[18px]">download</span>
                     Exportar reportes a Excel
                 </button>
             </header>
@@ -138,13 +138,13 @@
                     <div class="flex justify-between items-start">
                         <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Ventas del mes</span>
                         <div class="bg-surface-container p-2 rounded-lg">
-                            <span class="material-symbols-outlined text-primary text-[20px]">payments</span>
+                            <span translate="no" class="material-symbols-outlined text-primary text-[20px]">payments</span>
                         </div>
                     </div>
                     <div class="flex flex-col">
                         <span id="kpiVentasMes" class="font-headline-lg text-primary">$450.000</span>
                         <span id="kpiVentasCrecimiento" class="text-secondary text-[12px] font-medium mt-1 flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[14px]">trending_up</span> +12.5% vs mes anterior
+                            <span translate="no" class="material-symbols-outlined text-[14px]">trending_up</span> +12.5% vs mes anterior
                         </span>
                     </div>
                 </div>
@@ -154,7 +154,7 @@
                     <div class="flex justify-between items-start">
                         <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Pedidos totales</span>
                         <div class="bg-surface-container p-2 rounded-lg">
-                            <span class="material-symbols-outlined text-primary text-[20px]">shopping_cart</span>
+                            <span translate="no" class="material-symbols-outlined text-primary text-[20px]">shopping_cart</span>
                         </div>
                     </div>
                     <div class="flex flex-col">
@@ -168,7 +168,7 @@
                     <div class="flex justify-between items-start">
                         <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Clientes registrados</span>
                         <div class="bg-surface-container p-2 rounded-lg">
-                            <span class="material-symbols-outlined text-primary text-[20px]">group</span>
+                            <span translate="no" class="material-symbols-outlined text-primary text-[20px]">group</span>
                         </div>
                     </div>
                     <div class="flex flex-col">
@@ -182,7 +182,7 @@
                     <div class="flex justify-between items-start">
                         <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Pagos validados</span>
                         <div class="bg-secondary-container p-2 rounded-lg">
-                            <span class="material-symbols-outlined text-on-secondary-container text-[20px]">verified</span>
+                            <span translate="no" class="material-symbols-outlined text-on-secondary-container text-[20px]">verified</span>
                         </div>
                     </div>
                     <div class="flex flex-col">

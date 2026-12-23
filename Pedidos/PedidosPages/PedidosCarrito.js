@@ -42,12 +42,12 @@
     if (carrito.length === 0) {
       listaItems.innerHTML = `
         <div class="text-center py-16">
-          <span class="material-symbols-outlined text-[64px] text-on-surface-variant mb-4 block">shopping_cart</span>
+          <span translate="no" class="material-symbols-outlined text-[64px] text-on-surface-variant mb-4 block">shopping_cart</span>
           <h2 class="font-headline-md text-headline-md text-primary mb-2">Tu carrito está vacío</h2>
           <p class="text-on-surface-variant font-body-md mb-6">Explorá el catálogo y agregá productos.</p>
           <a href="/Pedidos/PedidosPages/PedidosCatalogo.html"
              class="inline-flex items-center gap-2 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider px-6 py-3 rounded hover:opacity-90 transition-opacity">
-            <span class="material-symbols-outlined text-[18px]">store</span>Ver catálogo
+            <span translate="no" class="material-symbols-outlined text-[18px]">store</span>Ver catálogo
           </a>
         </div>`;
       actualizarResumen(carrito);
@@ -73,15 +73,15 @@
           <div class="flex items-center justify-between mt-3">
             <div class="flex items-center gap-1 border border-outline-variant rounded overflow-hidden">
               <button class="btn-menos p-2 hover:bg-surface-container transition-colors" data-idx="${idx}" title="Reducir cantidad">
-                <span class="material-symbols-outlined text-[18px]">remove</span>
+                <span translate="no" class="material-symbols-outlined text-[18px]">remove</span>
               </button>
               <span class="px-4 font-label-sm text-label-sm font-bold min-w-[2rem] text-center">${item.cantidad}</span>
               <button class="btn-mas p-2 hover:bg-surface-container transition-colors" data-idx="${idx}" title="Aumentar cantidad">
-                <span class="material-symbols-outlined text-[18px]">add</span>
+                <span translate="no" class="material-symbols-outlined text-[18px]">add</span>
               </button>
             </div>
             <button class="btn-eliminar p-2 text-error hover:bg-error-container rounded transition-colors" data-idx="${idx}" title="Eliminar">
-              <span class="material-symbols-outlined text-[20px]">delete</span>
+              <span translate="no" class="material-symbols-outlined text-[20px]">delete</span>
             </button>
           </div>
         </div>

@@ -51,10 +51,10 @@ function renderizarDashboard(data) {
     
     const crec = document.getElementById('kpiVentasCrecimiento');
     if (data.crecimientoVentas >= 0) {
-        crec.innerHTML = `<span class="material-symbols-outlined text-[14px]">trending_up</span> +${data.crecimientoVentas.toFixed(1)}% vs mes anterior`;
+        crec.innerHTML = `<span translate="no" class="material-symbols-outlined text-[14px]">trending_up</span> +${data.crecimientoVentas.toFixed(1)}% vs mes anterior`;
         crec.className = 'text-secondary text-[12px] font-medium mt-1 flex items-center gap-1';
     } else {
-        crec.innerHTML = `<span class="material-symbols-outlined text-[14px]">trending_down</span> ${data.crecimientoVentas.toFixed(1)}% vs mes anterior`;
+        crec.innerHTML = `<span translate="no" class="material-symbols-outlined text-[14px]">trending_down</span> ${data.crecimientoVentas.toFixed(1)}% vs mes anterior`;
         crec.className = 'text-error text-[12px] font-medium mt-1 flex items-center gap-1';
     }
 

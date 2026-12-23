@@ -25,7 +25,7 @@
       <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
         <h2 id="modalProductoTitulo" class="font-headline-md text-headline-md text-primary">Nuevo producto</h2>
         <button id="btnCerrarModalProducto" class="p-2 hover:bg-surface-variant rounded-full">
-          <span class="material-symbols-outlined">close</span>
+          <span translate="no" class="material-symbols-outlined">close</span>
         </button>
       </div>
       <form id="formProducto" class="p-6 space-y-4 overflow-y-auto max-h-[70vh]">
@@ -111,7 +111,7 @@
       if (estado) estado.textContent = '';
       grid.innerHTML = `
         <div class="col-span-4 py-6 border-2 border-dashed border-outline-variant rounded-md flex flex-col items-center justify-center text-on-surface-variant/70 bg-surface-container/30">
-          <span class="material-symbols-outlined text-[28px] mb-1 opacity-60">image</span>
+          <span translate="no" class="material-symbols-outlined text-[28px] mb-1 opacity-60">image</span>
           <p class="text-xs font-medium">Guarda el producto para habilitar el editor de imágenes</p>
         </div>`;
       return;
@@ -143,7 +143,7 @@
             ${esPrincipal ? '<span class="absolute top-1.5 left-1.5 bg-primary text-on-primary text-[9px] font-bold px-1.5 py-0.5 rounded shadow">PRINCIPAL</span>' : ''}
             <div class="group-hover:opacity-100 opacity-0 transition-opacity absolute inset-0 bg-black/50 flex items-center justify-center gap-2">
               <button type="button" class="btn-eliminar-modal-imagen bg-error text-on-error p-1.5 rounded-full hover:scale-110 transition-transform shadow-md flex items-center justify-center" data-img-id="${img.id || ''}" data-prod-id="${prodId}" title="Eliminar imagen">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
+                <span translate="no" class="material-symbols-outlined text-[16px]">delete</span>
               </button>
             </div>
           </div>
@@ -152,7 +152,7 @@
 
       const htmlBotonAgregar = `
         <div id="btnModalAgregarImagen" class="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-outline-variant hover:border-primary hover:bg-surface-variant/30 rounded-md cursor-pointer transition-all text-on-surface-variant hover:text-primary" title="Subir nueva imagen">
-          <span class="material-symbols-outlined text-[24px] mb-0.5">add_photo_alternate</span>
+          <span translate="no" class="material-symbols-outlined text-[24px] mb-0.5">add_photo_alternate</span>
           <span class="text-[10px] font-semibold text-center leading-tight">Agregar imagen</span>
         </div>
       `;
@@ -199,7 +199,7 @@
           const formData = new FormData();
           formData.append('imagen', file);
 
-          btnAdd.innerHTML = '<span class="material-symbols-outlined animate-spin text-[24px]">progress_activity</span><span class="text-[10px] mt-1">Subiendo...</span>';
+          btnAdd.innerHTML = '<span translate="no" class="material-symbols-outlined animate-spin text-[24px]">progress_activity</span><span class="text-[10px] mt-1">Subiendo...</span>';
 
           try {
             const resUp = await fetch(`${window.API_URL}/api/v1/pedidos/admin/productos/${prodId}/imagenes`, {

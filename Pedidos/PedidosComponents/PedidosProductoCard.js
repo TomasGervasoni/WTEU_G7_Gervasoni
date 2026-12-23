@@ -45,7 +45,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
         ${!hayStock ? 'disabled' : ''}
         title="${hayStock ? 'Agregar al carrito' : 'Sin stock'}"
       >
-        <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+        <span translate="no" class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
         ${hayStock ? 'Agregar' : 'Sin stock'}
       </button>
     </div>
@@ -104,12 +104,12 @@ function tarjetaProductoAdmin(producto, escHtml) {
           data-id="${producto.id}" data-nombre="${escHtml(producto.nombre)}" data-precio="${producto.precio}"
           data-descripcion="${escHtml(producto.descripcion || '')}" data-categoria="${escHtml(producto.categoria || '')}"
           data-tela="${escHtml(producto.tipo_tela || '')}" data-activo="${producto.activo}">
-          <span class="material-symbols-outlined text-[16px]">edit</span>Editar
+          <span translate="no" class="material-symbols-outlined text-[16px]">edit</span>Editar
         </button>
         <button class="btn-toggle-activo flex items-center gap-1.5 px-3 py-1.5 border border-outline-variant rounded font-label-sm text-label-sm
           ${producto.activo ? 'text-error hover:border-error hover:bg-error-container' : 'text-secondary hover:border-secondary'} transition-colors"
           data-id="${producto.id}" data-activo="${producto.activo}" title="${producto.activo ? 'Desactivar' : 'Activar'}">
-          <span class="material-symbols-outlined text-[16px]">${producto.activo ? 'visibility_off' : 'visibility'}</span>
+          <span translate="no" class="material-symbols-outlined text-[16px]">${producto.activo ? 'visibility_off' : 'visibility'}</span>
           ${producto.activo ? 'Desactivar' : 'Activar'}
         </button>
       </div>

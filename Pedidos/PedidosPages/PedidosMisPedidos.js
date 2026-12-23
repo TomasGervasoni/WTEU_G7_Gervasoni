@@ -44,7 +44,7 @@
     if (pedidos.length === 0) {
       contenedor.innerHTML = `
         <div class="text-center py-16">
-          <span class="material-symbols-outlined text-[48px] text-on-surface-variant mb-4 block">receipt_long</span>
+          <span translate="no" class="material-symbols-outlined text-[48px] text-on-surface-variant mb-4 block">receipt_long</span>
           <p class="font-body-md text-on-surface-variant">Aún no tenés pedidos.</p>
           <a href="/Pedidos/PedidosPages/PedidosCatalogo.html"
              class="mt-4 inline-block bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider px-6 py-3 rounded">
@@ -78,7 +78,7 @@
 
         <details class="group">
           <summary class="flex items-center gap-2 px-6 py-3 cursor-pointer text-on-surface-variant font-label-sm text-label-sm uppercase hover:bg-surface-container transition-colors select-none">
-            <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
+            <span translate="no" class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
             Ver detalle (${items.length} ítem${items.length !== 1 ? 's' : ''})
           </summary>
           <div class="px-6 py-4 space-y-3 border-t border-outline-variant">
@@ -86,7 +86,7 @@
             <div class="flex gap-4 items-center">
               ${i.imagen_url
                 ? `<img src="${escHtml(i.imagen_url)}" class="w-14 h-14 object-cover rounded-lg bg-surface-container flex-shrink-0" alt="${escHtml(i.nombre_producto)}" loading="lazy">`
-                : `<div class="w-14 h-14 rounded-lg bg-surface-container flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-on-surface-variant">image</span></div>`}
+                : `<div class="w-14 h-14 rounded-lg bg-surface-container flex items-center justify-center flex-shrink-0"><span translate="no" class="material-symbols-outlined text-on-surface-variant">image</span></div>`}
               <div class="flex-1 min-w-0">
                 <a href="PedidosDetalleProducto.html?id=${i.producto_id}" class="font-body-md font-semibold text-primary truncate hover:underline block">${escHtml(i.nombre_producto)}</a>
                 <p class="text-xs text-on-surface-variant">
@@ -103,7 +103,7 @@
         <div class="px-6 py-4 border-t border-outline-variant flex gap-3 flex-wrap">
           <button class="btn-pagar-mp flex items-center gap-2 bg-secondary text-on-secondary font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:opacity-90 transition-opacity"
             data-pedido-id="${p.id}">
-            <span class="material-symbols-outlined text-[18px]">payment</span>
+            <span translate="no" class="material-symbols-outlined text-[18px]">payment</span>
             Pagar con Mercado Pago
           </button>
         </div>` : ''}
@@ -111,7 +111,7 @@
         ${(p.estado !== 'entregado' && p.estado !== 'cancelado') ? `
         <div class="px-6 py-4 border-t border-outline-variant flex justify-end">
           <a href="../../Cancelacion/CancelacionPages/CancelacionSolicitud.html?id=${p.id}" class="flex items-center gap-2 border border-outline-variant text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:text-primary hover:border-primary transition-colors">
-            <span class="material-symbols-outlined text-[18px]">cancel</span>
+            <span translate="no" class="material-symbols-outlined text-[18px]">cancel</span>
             Solicitar cancelación
           </a>
         </div>` : ''}

@@ -146,7 +146,7 @@
           </select>
           <button class="btn-cambiar-estado flex items-center gap-2 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:opacity-90 transition-opacity"
             data-id="${p.id}">
-            <span class="material-symbols-outlined text-[16px]">sync</span>Cambiar estado
+            <span translate="no" class="material-symbols-outlined text-[16px]">sync</span>Cambiar estado
           </button>` : `
           <span class="font-label-sm text-label-sm text-on-surface-variant italic">Estado final — sin más transiciones</span>`}
         </div>
@@ -189,7 +189,7 @@
       alert(`Error: ${err.message}`);
       if (btn) {
         btn.disabled = false;
-        btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">sync</span>Cambiar estado`;
+        btn.innerHTML = `<span translate="no" class="material-symbols-outlined text-[16px]">sync</span>Cambiar estado`;
       }
     }
   }
