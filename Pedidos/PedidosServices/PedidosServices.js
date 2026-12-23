@@ -333,6 +333,79 @@ async function obtenerCarritoUsuario(usuarioId) {
   return res.rows;
 }
 
+// Valida los productos de un pedido y calcula el total.
+// En la tienda el precio sale siempre de la base: el que manda el navegador se puede alterar
+async function armarLineas(client, items, { ventaManual, pedidoId }) {
+  const lineas = [];
+  for (const item of items) {
+    // Al editar, lo que ya estaba conserva su producto y su foto aunque hoy no esté a la venta
+    const anterior = item.id && pedidoId && (await client.query(
+      `SELECT producto_id, imagen_url FROM pedido_items WHERE id = $1 AND pedido_id = $2`, [Number(item.id) || 0, pedidoId]
+    )).rows[0];
+    if (item.id && pedidoId && !anterior) {
+      throw Object.assign(new Error('El pedido cambió mientras lo editabas. Cerrá la ventana y volvé a abrirlo.'), { status: 409 });
+    }
+    const prodRes = await client.query(
+      `SELECT p.id, p.nombre, p.categoria, p.precio, p.activo,
+              COUNT(pv.color) > 0 AND NOT COALESCE(BOOL_OR(pv.color = $2), false) AS falta_color,
+              COUNT(pv.talle) > 0 AND NOT COALESCE(BOOL_OR(pv.talle = $3), false) AS falta_talle
+       FROM productos p
+       LEFT JOIN producto_variantes pv ON pv.producto_id = p.id
+       WHERE p.id = $1
+       GROUP BY p.id`,
+      [anterior ? null : item.producto_id, item.color || null, item.talle || null]
+    );
+    const prod = anterior ? { id: anterior.producto_id, nombre: '', activo: true } : prodRes.rows[0] || (ventaManual && !item.producto_id && item.detalle ? { id: null, nombre: '', activo: true } : undefined);
+    const nombre = ventaManual ? [prod?.nombre, item.detalle].filter(Boolean).join(' — ') : prod?.nombre;
+    const precio = ventaManual ? Math.round(Number(item.precio_unitario) * 100) / 100 : Number(prod?.precio);
+    const cantidad = Number(item.cantidad);
+    if (ventaManual && prod && !(precio > 0)) {
+      throw Object.assign(new Error(`Falta el precio de "${nombre}"`), { status: 400 });
+    }
+    if (ventaManual && nombre.length > 150) {
+      throw Object.assign(new Error('El detalle del producto es muy largo'), { status: 400 });
+    }
+    if (!prod?.activo || !(precio > 0)) {
+      throw Object.assign(new Error(`Producto "${item.nombre_producto || item.producto_id}" no disponible para compra online`), { status: 400 });
+    }
+    // Misma regla que esPersonalizado en PedidosProductoCard.js
+    if (!ventaManual && /personaliz/i.test(`${prod.categoria} ${prod.nombre}`)) {
+      throw Object.assign(new Error(`"${prod.nombre}" es personalizado y se coordina por WhatsApp. Sacalo del carrito para seguir.`), { status: 400 });
+    }
+    if ((prod.falta_color && (!ventaManual || item.color)) || (prod.falta_talle && (!ventaManual || item.talle))) {
+      throw Object.assign(new Error(`Falta elegir color o talle en "${prod.nombre}".${ventaManual ? '' : ' Sacalo del carrito y volvé a agregarlo.'}`), { status: 400 });
+    }
+    if (!Number.isInteger(cantidad) || cantidad < 1) {
+      throw Object.assign(new Error('La cantidad tiene que ser un número entero mayor a 0'), { status: 400 });
+    }
+    if (anterior && (!nombre || (item.color || '').length > 50 || (item.talle || '').length > 10)) {
+      throw Object.assign(new Error('Cada producto necesita una descripción, y el talle puede tener hasta 10 letras'), { status: 400 });
+    }
+    lineas.push({ prod, nombre, imagen_url: anterior ? anterior.imagen_url : item.imagen_url, color: item.color, talle: item.talle, precio, cantidad });
+  }
+  const total = Math.round(lineas.reduce((s, l) => s + l.precio * l.cantidad, 0) * 100) / 100;
+  if (total >= 1e8) throw Object.assign(new Error('El total del pedido es demasiado grande'), { status: 400 });
+  return { lineas, total };
+}
+
+// Guarda los productos con sus datos al momento de la compra.
+// En este modelo de negocio (impresión DTF bajo demanda), no hay stock pre-fabricado.
+// Guardamos el color y talle que eligió el cliente como datos de personalización.
+async function insertarLineas(client, pedidoId, lineas) {
+  for (const { prod, nombre, imagen_url, color, talle, precio, cantidad } of lineas) {
+    await client.query(
+      `INSERT INTO pedido_items
+         (pedido_id, producto_id, nombre_producto, imagen_url, color, talle,
+          precio_unitario, cantidad, subtotal)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [pedidoId, prod.id, nombre, imagen_url || null, color || null, talle || null,
+       precio, cantidad, precio * cantidad]
+    );
+  }
+}
+
+const notasManual = notas => ['Cargado a mano', notas].filter(Boolean).join(': ');
+
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-011 — Generar pedido
 // Precondición: el carrito no está vacío y el usuario está autenticado.
@@ -343,7 +416,7 @@ async function obtenerCarritoUsuario(usuarioId) {
 // ventaManual: la carga un admin (ej. venta por WhatsApp). Puede fijar el precio, vender
 // personalizados o algo que no está en el catálogo (item.detalle), y dejar color, talle,
 // email y WhatsApp sin completar.
-async function generarPedido({ usuarioId, datosCliente, items, ventaManual = false, preparacion = [] }) {
+async function generarPedido({ usuarioId, datosCliente, items, ventaManual = false, preparacion = [], alCrear }) {
   const listos = validarPreparacion(preparacion);
   if (!items || items.length === 0) {
     const err = new Error('El carrito está vacío');
@@ -365,45 +438,7 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
   try {
     await client.query('BEGIN');
 
-    // En la tienda el precio sale siempre de la base: el que manda el navegador se puede alterar
-    const lineas = [];
-    for (const item of items) {
-      const prodRes = await client.query(
-        `SELECT p.id, p.nombre, p.categoria, p.precio, p.activo,
-                COUNT(pv.color) > 0 AND NOT COALESCE(BOOL_OR(pv.color = $2), false) AS falta_color,
-                COUNT(pv.talle) > 0 AND NOT COALESCE(BOOL_OR(pv.talle = $3), false) AS falta_talle
-         FROM productos p
-         LEFT JOIN producto_variantes pv ON pv.producto_id = p.id
-         WHERE p.id = $1
-         GROUP BY p.id`,
-        [item.producto_id, item.color || null, item.talle || null]
-      );
-      const prod = prodRes.rows[0] || (ventaManual && !item.producto_id && item.detalle ? { id: null, nombre: '', activo: true } : undefined);
-      const nombre = ventaManual ? [prod?.nombre, item.detalle].filter(Boolean).join(' — ') : prod?.nombre;
-      const precio = ventaManual ? Math.round(Number(item.precio_unitario) * 100) / 100 : Number(prod?.precio);
-      const cantidad = Number(item.cantidad);
-      if (ventaManual && prod && !(precio > 0)) {
-        throw Object.assign(new Error(`Falta el precio de "${nombre}"`), { status: 400 });
-      }
-      if (ventaManual && nombre.length > 150) {
-        throw Object.assign(new Error('El detalle del producto es muy largo'), { status: 400 });
-      }
-      if (!prod?.activo || !(precio > 0)) {
-        throw Object.assign(new Error(`Producto "${item.nombre_producto || item.producto_id}" no disponible para compra online`), { status: 400 });
-      }
-      // Misma regla que esPersonalizado en PedidosProductoCard.js
-      if (!ventaManual && /personaliz/i.test(`${prod.categoria} ${prod.nombre}`)) {
-        throw Object.assign(new Error(`"${prod.nombre}" es personalizado y se coordina por WhatsApp. Sacalo del carrito para seguir.`), { status: 400 });
-      }
-      if ((prod.falta_color && (!ventaManual || item.color)) || (prod.falta_talle && (!ventaManual || item.talle))) {
-        throw Object.assign(new Error(`Falta elegir color o talle en "${prod.nombre}".${ventaManual ? '' : ' Sacalo del carrito y volvé a agregarlo.'}`), { status: 400 });
-      }
-      if (!Number.isInteger(cantidad) || cantidad < 1) {
-        throw Object.assign(new Error('La cantidad tiene que ser un número entero mayor a 0'), { status: 400 });
-      }
-      lineas.push({ item, prod, nombre, precio, cantidad });
-    }
-    const total = lineas.reduce((s, l) => s + l.precio * l.cantidad, 0);
+    const { lineas, total } = await armarLineas(client, items, { ventaManual });
 
     // Crear pedido en estado 'pendiente'
     const pedidoRes = await client.query(
@@ -413,28 +448,16 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
        RETURNING id`,
       [usuarioId, nombre_cliente, cuil || null, whatsapp || null,
        email || null, direccion || null, codigo_postal || null, total,
-       ventaManual ? ['Cargado a mano', notas].filter(Boolean).join(': ') : null, listos]
+       ventaManual ? notasManual(notas) : null, listos]
     );
     const pedidoId = pedidoRes.rows[0].id;
 
-    // Insertar items desnormalizando datos del producto al momento de la compra
-    // En este modelo de negocio (impresión DTF bajo demanda), no hay stock pre-fabricado.
-    // Guardamos el color y talle que eligió el cliente como datos de personalización.
-    for (const { item, prod, nombre, precio, cantidad } of lineas) {
-      await client.query(
-        `INSERT INTO pedido_items
-           (pedido_id, producto_id, nombre_producto, imagen_url, color, talle,
-            precio_unitario, cantidad, subtotal)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-        [pedidoId, prod.id, nombre,
-         item.imagen_url || null, item.color || null, item.talle || null,
-         precio, cantidad, precio * cantidad]
-      );
-    }
+    await insertarLineas(client, pedidoId, lineas);
 
     // La compra vacía el carrito de la cuenta (la carga manual de un admin no es su compra)
     if (!ventaManual) await client.query(`UPDATE usuarios SET carrito = '[]' WHERE id = $1`, [usuarioId]);
 
+    await alCrear?.(client, pedidoId, total);
     await client.query('COMMIT');
     return { pedidoId, total };
   } catch (e) {
@@ -443,6 +466,31 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
   } finally {
     client.release();
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-038 — Modificar pedido (admin): datos del cliente, productos y total.
+// Corre dentro de la transacción de Pagos, que guarda la seña y los pagos junto.
+// ─────────────────────────────────────────────────────────────────────────────
+async function editarPedido(client, { pedidoId, datosCliente, items }) {
+  const { rows: [pedido] } = await client.query(`SELECT estado, notas FROM pedidos WHERE id = $1 FOR UPDATE`, [pedidoId]);
+  if (!pedido) throw Object.assign(new Error('Pedido no encontrado'), { status: 404 });
+  if (pedido.estado === 'cancelado') throw Object.assign(new Error('Un pedido cancelado no se puede editar'), { status: 409 });
+
+  const { nombre_cliente, whatsapp, email, direccion, notas } = datosCliente;
+  if (!nombre_cliente) throw Object.assign(new Error('Falta el nombre del cliente'), { status: 400 });
+  if (items.length === 0) throw Object.assign(new Error('El pedido necesita al menos un producto'), { status: 400 });
+
+  const { lineas, total } = await armarLineas(client, items, { ventaManual: true, pedidoId });
+  await client.query(`DELETE FROM pedido_items WHERE pedido_id = $1`, [pedidoId]);
+  await insertarLineas(client, pedidoId, lineas);
+  await client.query(
+    `UPDATE pedidos SET nombre_cliente = $2, whatsapp = $3, email = $4, direccion = $5, notas = $6, total = $7, actualizado_en = NOW()
+     WHERE id = $1`,
+    [pedidoId, nombre_cliente, whatsapp || null, email || null, direccion || null,
+     pedido.notas?.startsWith('Cargado a mano') ? notasManual(notas) : notas || null, total]
+  );
+  return { estado: pedido.estado, total };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -555,13 +603,22 @@ async function listarPedidosAdmin({ filtroFecha = null, busqueda = '' } = {}) {
        p.id, p.estado, p.total, p.creado_en,
        p.nombre_cliente, p.cuil, p.whatsapp, p.email, p.direccion, p.notas, p.preparacion,
        u.usuario AS usuario_login,
+       -- cross-module: seña y pagos (los de Mercado Pago, solo si se aprobaron)
+       (SELECT COALESCE(json_agg(json_build_object(
+                 'id', pa.id, 'monto', pa.monto, 'metodo', pa.metodo,
+                 'sena', COALESCE(pa.notas = 'Seña', false), 'pagado', pa.estado = 'aprobado') ORDER BY pa.id), '[]')
+        FROM pagos pa
+        WHERE pa.pedido_id = p.id
+          AND (pa.estado = 'aprobado' OR (pa.estado = 'pendiente' AND pa.metodo <> 'mercadopago'))) AS cobros,
        COALESCE(
          json_agg(
            json_build_object(
+             'id',              pi.id,
              'nombre_producto', pi.nombre_producto,
              'color',           pi.color,
              'talle',           pi.talle,
              'cantidad',        pi.cantidad,
+             'precio_unitario', pi.precio_unitario,
              'subtotal',        pi.subtotal
            ) ORDER BY pi.id
          ) FILTER (WHERE pi.id IS NOT NULL), '[]'
@@ -667,6 +724,8 @@ module.exports = {
   obtenerCarritoUsuario,
   // CU-011
   generarPedido,
+  // CU-038
+  editarPedido,
   // CU-012 (también usado por cross-module en ClientesServices)
   obtenerPedidosPorUsuario,
   obtenerPedidoPorId,

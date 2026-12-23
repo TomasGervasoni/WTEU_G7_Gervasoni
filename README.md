@@ -187,7 +187,7 @@ WTEU_G7_Gervasoni/
 ├── Clientes/                 ← CU-004 a CU-008
 ├── Pedidos/                  ← CU-009 a CU-019, CU-032, CU-033 y CU-035
 ├── Cancelacion/              ← CU-020 a CU-022
-├── Pagos/                    ← CU-023 a CU-026, CU-034 y CU-037
+├── Pagos/                    ← CU-023 a CU-026, CU-034, CU-037 y CU-038
 └── Dashboard/                ← CU-027 a CU-031
 ```
 

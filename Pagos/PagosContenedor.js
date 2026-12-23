@@ -31,6 +31,9 @@ router.post(
   adapters.registrarVenta
 );
 
+// CU-038 — Modificar un pedido: datos, productos, seña y pagos
+router.put('/admin/venta/:pedidoId', requireAuth, requireRole('administrador'), adapters.editarVenta);
+
 // CU-034 — Avisos de cobros en el dispositivo del administrador
 router.get('/admin/avisos', requireAuth, requireRole('administrador'), adapters.claveAvisos);
 router.post('/admin/avisos', requireAuth, requireRole('administrador'), adapters.activarAvisos);

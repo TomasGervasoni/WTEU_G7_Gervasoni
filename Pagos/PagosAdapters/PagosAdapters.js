@@ -9,6 +9,7 @@
 const {
   registrarPagoManual,
   registrarVentaManual,
+  modificarPedido,
   crearPreferenciaMercadoPago,
   procesarWebhookMP,
   firmaWebhookValida,
@@ -188,16 +189,34 @@ async function historialPedido(req, res, next) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/v1/pagos/admin/venta — CU-032 (admin)
+// PUT  /api/v1/pagos/admin/venta/:pedidoId — CU-038 (admin)
 // ─────────────────────────────────────────────────────────────────────────────
+const pedidoCompleto = ({ datosCliente, items, cobros }) => datosCliente && Array.isArray(items) && Array.isArray(cobros);
+
 async function registrarVenta(req, res, next) {
   try {
-    const { datosCliente, items, metodo, estado, preparacion } = req.body;
-    if (!datosCliente || !Array.isArray(items)) {
-      return res.status(400).json({ ok: false, mensaje: 'datosCliente e items son obligatorios' });
+    if (!pedidoCompleto(req.body)) {
+      return res.status(400).json({ ok: false, mensaje: 'datosCliente, items y cobros son obligatorios' });
     }
-    const venta = await registrarVentaManual({ adminId: req.usuario.id, datosCliente, items, metodo, estado, preparacion });
-    if (estado === 'confirmado') await avisos.avisarCobro();
+    const { datosCliente, items, cobros, preparacion } = req.body;
+    const { cobroNuevo, ...venta } = await registrarVentaManual({ adminId: req.usuario.id, datosCliente, items, cobros, preparacion });
+    if (cobroNuevo) await avisos.avisarCobro();
     return res.status(201).json({ ok: true, ...venta });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function editarVenta(req, res, next) {
+  try {
+    const pedidoId = parseInt(req.params.pedidoId, 10);
+    if (isNaN(pedidoId) || !pedidoCompleto(req.body)) {
+      return res.status(400).json({ ok: false, mensaje: 'pedido, datosCliente, items y cobros son obligatorios' });
+    }
+    const { datosCliente, items, cobros } = req.body;
+    const { cobroNuevo, ...pedido } = await modificarPedido({ pedidoId, datosCliente, items, cobros });
+    if (cobroNuevo) await avisos.avisarCobro();
+    return res.status(200).json({ ok: true, ...pedido });
   } catch (err) {
     next(err);
   }
@@ -237,6 +256,7 @@ module.exports = {
   ultimoCobro,
   registrarManual,
   registrarVenta,
+  editarVenta,
   crearPreferencia,
   webhook,
   retornoMP,

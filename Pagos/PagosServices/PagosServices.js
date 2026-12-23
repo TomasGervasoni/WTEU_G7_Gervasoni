@@ -12,7 +12,7 @@ const pool  = require('../../config/db');
 
 // cross-module: Pagos necesita confirmar el pedido al aprobarse un pago,
 // reutilizando la misma función de transición de PedidosServices (CU-014).
-const { actualizarEstadoPedido, generarPedido } = require('../../Pedidos/PedidosServices/PedidosServices');
+const { actualizarEstadoPedido, generarPedido, editarPedido } = require('../../Pedidos/PedidosServices/PedidosServices');
 
 // Evita contar dos veces la plata de un pedido que ya está pago
 async function exigirPedidoImpago(pedidoId) {
@@ -34,22 +34,93 @@ async function exigirPedidoImpago(pedidoId) {
 const METODOS_MANUALES = ['transferencia', 'efectivo', 'otro'];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-032 — Registrar un pedido hecho fuera de la tienda (admin)
-// "pendiente" si todavía no pagó; "confirmado" registra además el pago, que suma a las ventas.
-// Si fallara el pago, el pedido queda "pendiente" y se confirma desde el listado.
+// CU-032 / CU-038 — Seña y pagos de un pedido, tal como quedan en la ventana del panel.
+// Cada uno es una fila de pagos: "aprobado" si ya se cobró (suma a las ventas) o "pendiente"
+// si solo se acordó. Lo que se quita queda "rechazado" en el historial.
+// Devuelve si entró plata nueva y si el pedido tiene algo cobrado.
 // ─────────────────────────────────────────────────────────────────────────────
-async function registrarVentaManual({ adminId, datosCliente, items, metodo, estado, preparacion }) {
-  const cobrado = estado === 'confirmado';
-  if (!cobrado && estado !== 'pendiente') {
-    throw Object.assign(new Error('Elegí el estado del pedido'), { status: 400 });
+async function guardarCobros(client, pedidoId, total, cobros) {
+  const { rows } = await client.query(
+    `SELECT id, estado, metodo, monto::float AS monto FROM pagos
+     WHERE pedido_id = $1 AND (estado = 'aprobado' OR (estado = 'pendiente' AND metodo <> 'mercadopago'))`,
+    [pedidoId]
+  );
+  const manuales  = rows.filter(r => r.metodo !== 'mercadopago');
+  const cobradoMP = rows.filter(r => r.metodo === 'mercadopago').reduce((s, r) => s + r.monto, 0);
+
+  const lista = cobros.map(c => ({ ...c, monto: Math.round(Number(c.monto) * 100) / 100, anterior: manuales.find(r => r.id === c.id) }));
+  for (const c of lista) {
+    if (!(c.monto > 0)) throw Object.assign(new Error('Revisá el monto de la seña y los pagos'), { status: 400 });
+    if (c.metodo && !METODOS_MANUALES.includes(c.metodo)) throw Object.assign(new Error('Elegí cómo pagó el cliente'), { status: 400 });
+    if (c.id && !c.anterior) {
+      throw Object.assign(new Error('Los pagos cambiaron mientras editabas. Cerrá la ventana y volvé a abrir el pedido.'), { status: 409 });
+    }
   }
-  if (cobrado && !METODOS_MANUALES.includes(metodo)) {
-    throw Object.assign(new Error('Elegí cómo pagó el cliente. Si todavía no pagó, cargalo como Pendiente.'), { status: 400 });
+  if (lista.length && cobradoMP + lista.reduce((s, c) => s + c.monto, 0) > total + 0.005) {
+    throw Object.assign(new Error('La seña y los pagos suman más que el total del pedido'), { status: 400 });
   }
+
+  for (const { id, monto, metodo, sena } of lista) {
+    const datos = [metodo || 'otro', metodo ? 'aprobado' : 'pendiente', monto];
+    if (id) {
+      // La fecha de la venta es la del cobro: corregir el monto no la mueve
+      await client.query(
+        `UPDATE pagos SET metodo = $1, estado = $2::varchar, monto = $3,
+                actualizado_en = CASE WHEN estado = $2::varchar THEN actualizado_en ELSE NOW() END
+         WHERE id = $4`, [...datos, id]
+      );
+    } else {
+      await client.query(
+        `INSERT INTO pagos (metodo, estado, monto, pedido_id, notas) VALUES ($1, $2, $3, $4, $5)`,
+        [...datos, pedidoId, sena ? 'Seña' : 'Saldo']
+      );
+    }
+  }
+  const quitados = manuales.filter(r => !lista.some(c => c.id === r.id)).map(r => r.id);
+  await client.query(`UPDATE pagos SET estado = 'rechazado', actualizado_en = NOW() WHERE id = ANY($1)`, [quitados]);
+
+  return {
+    cobroNuevo: lista.some(c => c.metodo && c.anterior?.estado !== 'aprobado'),
+    hayCobro:   cobradoMP > 0 || lista.some(c => c.metodo),
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-032 — Registrar un pedido hecho fuera de la tienda (admin)
+// Queda "confirmado" si ya se cobró la seña o el total; si no, "pendiente".
+// ─────────────────────────────────────────────────────────────────────────────
+async function registrarVentaManual({ adminId, datosCliente, items, cobros, preparacion }) {
+  let cobro;
   // cross-module: el pedido lo crea Pedidos, a nombre del admin que lo carga
-  const { pedidoId, total } = await generarPedido({ usuarioId: adminId, datosCliente, items, ventaManual: true, preparacion });
-  if (cobrado) await registrarPagoManual({ pedidoId, metodo, adminId });
-  return { pedidoId, total };
+  const { pedidoId, total } = await generarPedido({
+    usuarioId: adminId, datosCliente, items, ventaManual: true, preparacion,
+    alCrear: async (client, id, totalPedido) => { cobro = await guardarCobros(client, id, totalPedido, cobros); },
+  });
+  if (cobro.hayCobro) await actualizarEstadoPedido(pedidoId, 'confirmado');
+  return { pedidoId, total, cobroNuevo: cobro.cobroNuevo };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-038 — Modificar pedido (admin): datos, productos, seña y pagos, todo junto o nada
+// ─────────────────────────────────────────────────────────────────────────────
+async function modificarPedido({ pedidoId, datosCliente, items, cobros }) {
+  let pedido, cobro;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // cross-module: los datos y productos los guarda Pedidos
+    pedido = await editarPedido(client, { pedidoId, datosCliente, items });
+    cobro  = await guardarCobros(client, pedidoId, pedido.total, cobros);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+  // Va después del COMMIT porque usa otra conexión y el pedido estaba bloqueado
+  if (pedido.estado === 'pendiente' && cobro.hayCobro) await actualizarEstadoPedido(pedidoId, 'confirmado');
+  return { pedidoId, total: pedido.total, cobroNuevo: cobro.cobroNuevo };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -67,7 +138,9 @@ async function registrarPagoManual({ pedidoId, metodo, monto, notas, comprobante
 
   // Verificar que el pedido exista y no sea un carrito
   const pedidoRes = await pool.query(
-    `SELECT id, estado, total FROM pedidos WHERE id = $1 AND estado != '__carrito__'`,
+    `SELECT id, estado,
+            total - (SELECT COALESCE(SUM(monto), 0) FROM pagos WHERE pedido_id = pedidos.id AND estado = 'aprobado') AS saldo
+     FROM pedidos WHERE id = $1 AND estado != '__carrito__'`,
     [pedidoId]
   );
   if (pedidoRes.rows.length === 0) {
@@ -86,7 +159,7 @@ async function registrarPagoManual({ pedidoId, metodo, monto, notas, comprobante
 
   await exigirPedidoImpago(pedidoId);
 
-  const montoFinal = monto != null ? Number(monto) : Number(pedido.total);
+  const montoFinal = monto != null ? Number(monto) : Number(pedido.saldo);
 
   const client = await pool.connect();
   try {
@@ -601,6 +674,7 @@ module.exports = {
   registrarDevolucion,
   registrarPagoManual,
   registrarVentaManual,
+  modificarPedido,
   crearPreferenciaMercadoPago,
   procesarWebhookMP,
   firmaWebhookValida,
