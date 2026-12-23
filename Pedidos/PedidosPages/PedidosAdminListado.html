@@ -112,7 +112,7 @@
 </head>
 <body class="font-body-md text-body-md overflow-x-hidden flex">
 <!-- Sidebar -->
-    <aside class="fixed top-0 left-0 h-full w-64 z-50 flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6]">
+    <aside class="fixed top-0 left-0 h-full w-64 z-[60] flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6] overflow-y-auto transition-transform -translate-x-full invisible lg:translate-x-0 lg:visible">
         <!-- Header -->
         <div class="flex flex-col mb-10"><span class="font-headline-lg text-[18px] font-bold uppercase tracking-tight text-[#0f1420] leading-tight">ADMIN</span><span class="font-headline-lg text-[14px] font-normal text-[#717171] leading-tight">Panel de control</span></div>
 
@@ -132,7 +132,7 @@
         </div>
     </aside>
 <!-- Layout Wrapper for Main Content to shift right -->
-<div class="flex-1 ml-64 min-h-screen flex flex-col">
+<div class="flex-1 min-w-0 pt-16 lg:pt-0 lg:ml-64 min-h-screen flex flex-col">
 <!-- Main Content -->
 <main class="flex-1 px-margin-mobile md:px-margin-desktop py-12 max-w-container-max mx-auto w-full">
 <!-- Header Section -->
@@ -151,7 +151,7 @@
 </div>
 </header>
 <!-- Stats Overview (Architectural Bento) -->
-<div class="grid grid-cols-1 md:grid-cols-4 gap-gutter mb-section-gap">
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter mb-section-gap">
 <div class="bg-surface-container-lowest border border-outline-variant p-6 order-card-shadow">
 <p class="font-label-sm text-label-sm text-on-surface-variant mb-2 uppercase">Pendientes</p>
 <h3 id="kpiPedidosPendientes" class="font-display-lg text-display-lg text-primary">0</h3>
@@ -166,7 +166,7 @@
 </div>
 <div class="bg-primary-container p-6 order-card-shadow">
 <p class="font-label-sm text-label-sm text-on-primary-container mb-2 uppercase">Ventas del Mes</p>
-<h3 id="kpiPedidosFacturacion" class="font-display-lg text-display-lg text-on-primary">$0</h3>
+<h3 id="kpiPedidosFacturacion" class="font-headline-lg text-headline-lg text-on-primary">$0</h3>
 </div>
 </div>
 <!-- Orders List -->
@@ -206,6 +206,7 @@
 </footer>
 </div>
 <script src="/config/config.js"></script>
+<script src="/Dashboard/DashboardComponents/DashboardMenu.js"></script>
 <script src="/Pedidos/PedidosPages/PedidosAdminListado.js"></script>
 
 </body></html>

@@ -90,7 +90,7 @@
     }catch(_e){}</script></head><body class="font-body-md text-on-background selection:bg-secondary-fixed selection:text-on-secondary-fixed flex">
 
 <!-- Left Sidebar -->
-    <aside class="fixed top-0 left-0 h-full w-64 z-50 flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6]">
+    <aside class="fixed top-0 left-0 h-full w-64 z-[60] flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6] overflow-y-auto transition-transform -translate-x-full invisible lg:translate-x-0 lg:visible">
         <!-- Header -->
         <div class="flex flex-col mb-10"><span class="font-headline-lg text-[18px] font-bold uppercase tracking-tight text-[#0f1420] leading-tight">ADMIN</span><span class="font-headline-lg text-[14px] font-normal text-[#717171] leading-tight">Panel de control</span></div>
 
@@ -110,9 +110,9 @@
         </div>
     </aside>
 
-<div class="flex-1 lg:ml-72 flex flex-col min-h-screen">
+<div class="flex-1 min-w-0 lg:ml-72 flex flex-col min-h-screen">
 <!-- Main Content Canvas -->
-<main class="pt-16 pb-section-gap px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full">
+<main class="pt-24 lg:pt-16 pb-section-gap px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto w-full">
 <!-- Header Actions -->
 <header class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
 <div>
@@ -153,6 +153,7 @@
 
 <!-- Interactive Layer -->
 <script src="/config/config.js"></script>
+<script src="/Dashboard/DashboardComponents/DashboardMenu.js"></script>
 <script src="/Pedidos/PedidosComponents/PedidosProductoCard.js"></script>
 <script src="/Pedidos/PedidosPages/PedidosAdminProductos.js"></script>
 </body></html>

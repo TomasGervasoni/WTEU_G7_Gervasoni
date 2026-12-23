@@ -42,6 +42,8 @@
 
   // ── Referencias al DOM ────────────────────────────────────────────────────
   const grid       = document.querySelector('.grid.grid-cols-1.sm\\:grid-cols-2');
+  window.iniciarMenuLateral(document.getElementById('headerFiltros'), document.getElementById('menuFiltros'));
+
   const selectSort = document.getElementById('ordenProductos');
   const selTalle   = document.getElementById('filtroTalle');
   const selColor   = document.getElementById('filtroColor');

@@ -28,7 +28,7 @@
   const modalHTML = `
   <!-- Modal Editar Cliente — CU-007 -->
   <div id="modalEditar" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm" style="display:none!important">
-    <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-md mx-4 rounded-lg overflow-hidden">
+    <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-md mx-4 rounded-lg max-h-[90dvh] overflow-y-auto">
       <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
         <h2 class="font-headline-md text-headline-md text-primary">Editar cliente</h2>
         <button id="btnCerrarModal" class="p-2 hover:bg-surface-variant rounded-full text-on-surface transition-colors">
@@ -60,7 +60,7 @@
 
   <!-- Modal Alta Cliente — CU-006 -->
   <div id="modalAlta" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm" style="display:none!important">
-    <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-md mx-4 rounded-lg overflow-hidden">
+    <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-md mx-4 rounded-lg max-h-[90dvh] overflow-y-auto">
       <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
         <h2 class="font-headline-md text-headline-md text-primary">Nuevo cliente</h2>
         <button id="btnCerrarModalAlta" class="p-2 hover:bg-surface-variant rounded-full text-on-surface transition-colors">

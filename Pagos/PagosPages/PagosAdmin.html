@@ -55,7 +55,7 @@
 </style>
 </head>
 <body class="font-body-md text-body-md overflow-x-hidden flex">
-    <aside class="fixed top-0 left-0 h-full w-64 z-50 flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6]">
+    <aside class="fixed top-0 left-0 h-full w-64 z-[60] flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6] overflow-y-auto transition-transform -translate-x-full invisible lg:translate-x-0 lg:visible">
         <!-- Header -->
         <div class="flex flex-col mb-10"><span class="font-headline-lg text-[18px] font-bold uppercase tracking-tight text-[#0f1420] leading-tight">ADMIN</span><span class="font-headline-lg text-[14px] font-normal text-[#717171] leading-tight">Panel de control</span></div>
 
@@ -76,7 +76,7 @@
     </aside>
 
 <!-- Main content -->
-<div class="flex-1 ml-64 min-h-screen flex flex-col">
+<div class="flex-1 min-w-0 pt-16 lg:pt-0 lg:ml-64 min-h-screen flex flex-col">
   <main class="flex-1 px-4 md:px-10 py-12 max-w-7xl mx-auto w-full">
 
     <!-- Header -->
@@ -87,7 +87,7 @@
       </div>
       <!-- Filtros -->
       <div class="flex flex-wrap gap-2">
-        <select id="filtroEstado" class="px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded text-sm outline-none focus:border-primary">
+        <select id="filtroEstado" class="pl-3 pr-9 py-2 bg-surface-container-lowest border border-outline-variant rounded text-sm outline-none focus:border-primary">
           <option value="">Todos los estados</option>
           <option value="pendiente">Pendiente</option>
           <option value="aprobado">Aprobado</option>
@@ -95,7 +95,7 @@
           <option value="en_proceso">En proceso</option>
           <option value="devuelto">Devuelto</option>
         </select>
-        <select id="filtroMetodo" class="px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded text-sm outline-none focus:border-primary">
+        <select id="filtroMetodo" class="pl-3 pr-9 py-2 bg-surface-container-lowest border border-outline-variant rounded text-sm outline-none focus:border-primary">
           <option value="">Todos los métodos</option>
           <option value="mercadopago">MercadoPago</option>
           <option value="transferencia">Transferencia</option>
@@ -118,7 +118,7 @@
 
 <!-- Modal: Registrar pago manual (CU-020) -->
 <div id="modalPago" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-  <div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
+  <div class="bg-surface-container-lowest rounded-xl shadow-xl w-full max-w-md mx-4 p-6 max-h-[90dvh] overflow-y-auto">
     <h2 class="font-headline-md text-headline-md font-bold text-primary mb-1">Registrar Pago Manual</h2>
     <p class="text-sm text-on-surface-variant mb-6">Transferencia, efectivo u otro método fuera de MercadoPago.</p>
 
@@ -170,6 +170,7 @@
 </div>
 
 <script src="../../config/config.js"></script>
+<script src="/Dashboard/DashboardComponents/DashboardMenu.js"></script>
 <script src="PagosAdmin.js"></script>
 </body>
 </html>
