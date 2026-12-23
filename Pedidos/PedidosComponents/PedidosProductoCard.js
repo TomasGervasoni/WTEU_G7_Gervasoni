@@ -35,13 +35,10 @@ function tarjetaProductoCatalogo(producto, escHtml) {
       <button
         class="btn-agregar-carrito absolute bottom-4 left-4 right-4 bg-primary text-on-primary
                py-2 rounded font-label-sm text-label-sm uppercase tracking-wider
-               opacity-0 group-hover:opacity-100 transition-opacity
+               lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100 transition-opacity
                flex items-center justify-center gap-2
                ${!hayStock ? 'cursor-not-allowed bg-outline' : ''}"
         data-id="${producto.id}"
-        data-nombre="${escHtml(producto.nombre)}"
-        data-precio="${producto.precio}"
-        data-imagen="${escHtml(imagen)}"
         ${!hayStock ? 'disabled' : ''}
         title="${hayStock ? 'Agregar al carrito' : 'Sin stock'}"
       >

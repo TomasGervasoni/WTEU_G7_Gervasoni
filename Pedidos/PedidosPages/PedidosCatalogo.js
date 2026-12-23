@@ -83,27 +83,6 @@
     cantidad.textContent = `${visibles.length} producto${visibles.length === 1 ? '' : 's'}`;
     grid.innerHTML = visibles.map(p => tarjetaProductoCatalogo(p, escHtml)).join('') ||
       `<div class="col-span-full text-center py-16 text-on-surface-variant font-label-sm">Sin productos disponibles</div>`;
-
-    grid.querySelectorAll('.btn-agregar-carrito:not([disabled])').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        agregarAlCarrito({
-          producto_id:     parseInt(btn.dataset.id, 10),
-          nombre_producto: btn.dataset.nombre,
-          imagen_url:      btn.dataset.imagen,
-          precio_unitario: parseFloat(btn.dataset.precio),
-          color:           null,
-          talle:           null,
-        });
-        // Feedback visual breve
-        btn.textContent = '✓ Agregado';
-        btn.disabled = true;
-        setTimeout(() => {
-          btn.innerHTML = `<span translate="no" class="material-symbols-outlined text-[18px]">add_shopping_cart</span> Agregar`;
-          btn.disabled = false;
-        }, 1200);
-      });
-    });
   }
 
   // ── CU-011 — Cargar catálogo ──────────────────────────────────────────────
@@ -128,6 +107,51 @@
       grid.innerHTML = `<div class="col-span-full text-center py-16 text-error font-label-sm">${err.message}</div>`;
     }
   }
+
+  // ── CU-012 — Elegir color y talle sin salir del catálogo ──────────────────
+  const dialogo  = document.getElementById('dialogoVariante');
+  const elColor  = document.getElementById('varianteColor');
+  const elTalle  = document.getElementById('varianteTalle');
+  let elegido    = null;
+
+  const llenar = (select, valores) => {
+    select.innerHTML = (valores.length > 1 ? '<option value="">Elegí una opción</option>' : '') +
+      valores.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
+    select.required = valores.length > 0;
+    select.parentElement.hidden = valores.length === 0;
+  };
+  const talles = color => unicos(elegido.variantes.filter(v => !color || v.color === color).map(v => v.talle))
+    .sort((a, b) => pesoTalle(a) - pesoTalle(b));
+
+  grid.addEventListener('click', e => {
+    const btn = e.target.closest('.btn-agregar-carrito');
+    if (!btn) return;
+    elegido = productos.find(p => String(p.id) === btn.dataset.id);
+    document.getElementById('varianteNombre').textContent = elegido.nombre;
+    llenar(elColor, unicos(elegido.variantes.map(v => v.color)));
+    llenar(elTalle, talles(elColor.value));
+    dialogo.showModal();
+  });
+
+  // Solo se ofrecen los talles que existen en el color elegido
+  elColor.addEventListener('change', () => llenar(elTalle, talles(elColor.value)));
+
+  dialogo.addEventListener('close', () => {
+    if (dialogo.returnValue !== 'agregar') return;
+    dialogo.returnValue = '';
+    agregarAlCarrito({
+      producto_id:     elegido.id,
+      nombre_producto: elegido.nombre,
+      imagen_url:      elegido.imagen_principal,
+      precio_unitario: Number(elegido.precio),
+      color:           elColor.value || null,
+      talle:           elTalle.value || null,
+    });
+    const btn = grid.querySelector(`.btn-agregar-carrito[data-id="${elegido.id}"]`);
+    const original = btn.innerHTML;
+    btn.textContent = '✓ Agregado';
+    setTimeout(() => { btn.innerHTML = original; }, 1200);
+  });
 
   // Ordenar y filtrar sin recargar la API
   [selectSort, selTalle, selColor].forEach(s => s.addEventListener('change', mostrarProductos));
