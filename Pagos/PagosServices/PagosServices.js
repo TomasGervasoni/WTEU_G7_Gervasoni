@@ -12,7 +12,7 @@ const pool  = require('../../config/db');
 
 // cross-module: Pagos necesita confirmar el pedido al aprobarse un pago,
 // reutilizando la misma función de transición de PedidosServices (CU-016).
-const { actualizarEstadoPedido } = require('../../Pedidos/PedidosServices/PedidosServices');
+const { actualizarEstadoPedido, generarPedido } = require('../../Pedidos/PedidosServices/PedidosServices');
 
 // Evita contar dos veces la plata de un pedido que ya está pago
 async function exigirPedidoImpago(pedidoId) {
@@ -31,14 +31,30 @@ async function exigirPedidoImpago(pedidoId) {
   }
 }
 
+const METODOS_MANUALES = ['transferencia', 'efectivo', 'otro'];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-013 + CU-020 — Registrar una venta hecha fuera de la tienda (admin)
+// Crea el pedido y registra su cobro: queda "confirmado" y suma a las ventas.
+// Si fallara el cobro, el pedido queda "pendiente" y se confirma desde el listado.
+// ─────────────────────────────────────────────────────────────────────────────
+async function registrarVentaManual({ adminId, datosCliente, items, metodo }) {
+  if (!METODOS_MANUALES.includes(metodo)) {
+    throw Object.assign(new Error('Elegí cómo pagó el cliente'), { status: 400 });
+  }
+  // cross-module: el pedido lo crea Pedidos, a nombre del admin que lo carga
+  const { pedidoId, total } = await generarPedido({ usuarioId: adminId, datosCliente, items, ventaManual: true });
+  await registrarPagoManual({ pedidoId, metodo, adminId });
+  return { pedidoId, total };
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-020 — Registrar pago manual (admin)
 // Un administrador registra un pago recibido fuera de MercadoPago
 // (transferencia, efectivo, otro). El pedido pasa a "confirmado".
 // ─────────────────────────────────────────────────────────────────────────────
 async function registrarPagoManual({ pedidoId, metodo, monto, notas, comprobanteUrl, adminId }) {
-  // Validar que el metodo sea uno de los permitidos para pago manual
-  const metodosPermitidos = ['transferencia', 'efectivo', 'otro'];
+  const metodosPermitidos = METODOS_MANUALES;
   if (!metodosPermitidos.includes(metodo)) {
     const err = new Error(`Método de pago inválido para registro manual. Opciones: ${metodosPermitidos.join(', ')}`);
     err.status = 400;
@@ -523,6 +539,7 @@ async function obtenerEficienciaPagos() {
 
 module.exports = {
   registrarPagoManual,
+  registrarVentaManual,
   crearPreferenciaMercadoPago,
   procesarWebhookMP,
   firmaWebhookValida,
