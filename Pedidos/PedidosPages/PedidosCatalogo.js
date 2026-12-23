@@ -54,10 +54,72 @@
 
   // ── Referencias al DOM ────────────────────────────────────────────────────
   const grid       = document.querySelector('.grid.grid-cols-1.sm\\:grid-cols-2');
-  const selectSort = document.querySelector('select');
+  const selectSort = document.getElementById('ordenProductos');
+  const selTalle   = document.getElementById('filtroTalle');
+  const selColor   = document.getElementById('filtroColor');
+  const categorias = document.getElementById('filtroCategorias');
+  const cantidad   = document.getElementById('cantidadProductos');
+
+  let productos = [];
+  let categoria = '';
+
+  // ── CU-011 — Filtros armados con los valores que tienen los productos ─────
+  const unicos = valores => [...new Set(valores.filter(Boolean))];
+  const LETRAS = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+  // Primero los talles numéricos (niños), después las letras y al final el resto (Único)
+  const pesoTalle = t => Number(t) || 100 + (LETRAS.indexOf(t) + 1 || 50);
+
+  function armarFiltros() {
+    const variantes = productos.flatMap(p => p.variantes);
+    const opciones = valores => valores.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
+    selTalle.insertAdjacentHTML('beforeend', opciones(unicos(variantes.map(v => v.talle)).sort((a, b) => pesoTalle(a) - pesoTalle(b))));
+    selColor.insertAdjacentHTML('beforeend', opciones(unicos(variantes.map(v => v.color)).sort((a, b) => a.localeCompare(b, 'es'))));
+
+    categorias.innerHTML = ['', ...unicos(productos.map(p => p.categoria)).sort((a, b) => a.localeCompare(b, 'es'))]
+      .map(c => `<button type="button" data-categoria="${escHtml(c)}" aria-pressed="${c === categoria}"
+        class="text-left text-label-sm font-label-sm px-3 py-2 rounded-lg [overflow-wrap:anywhere] text-on-surface-variant hover:bg-surface-container-low aria-pressed:bg-surface-container-high aria-pressed:text-primary aria-pressed:font-bold">${escHtml(c) || 'Todos los productos'}</button>`).join('');
+  }
+
+  function mostrarProductos() {
+    const talle = selTalle.value;
+    const color = selColor.value;
+    const orden = selectSort.value;
+    const visibles = productos.filter(p =>
+      (!categoria || p.categoria === categoria) &&
+      // talle y color tienen que coincidir en la misma variante
+      ((!talle && !color) || p.variantes.some(v => (!talle || v.talle === talle) && (!color || v.color === color)))
+    );
+    if (orden === 'price-asc')  visibles.sort((a, b) => a.precio - b.precio);
+    if (orden === 'price-desc') visibles.sort((a, b) => b.precio - a.precio);
+
+    cantidad.textContent = `${visibles.length} producto${visibles.length === 1 ? '' : 's'}`;
+    grid.innerHTML = visibles.map(p => tarjetaProductoCatalogo(p, escHtml)).join('') ||
+      `<div class="col-span-full text-center py-16 text-on-surface-variant font-label-sm">Sin productos disponibles</div>`;
+
+    grid.querySelectorAll('.btn-agregar-carrito:not([disabled])').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        agregarAlCarrito({
+          producto_id:     parseInt(btn.dataset.id, 10),
+          nombre_producto: btn.dataset.nombre,
+          imagen_url:      btn.dataset.imagen,
+          precio_unitario: parseFloat(btn.dataset.precio),
+          color:           null,
+          talle:           null,
+        });
+        // Feedback visual breve
+        btn.textContent = '✓ Agregado';
+        btn.disabled = true;
+        setTimeout(() => {
+          btn.innerHTML = `<span translate="no" class="material-symbols-outlined text-[18px]">add_shopping_cart</span> Agregar`;
+          btn.disabled = false;
+        }, 1200);
+      });
+    });
+  }
 
   // ── CU-011 — Cargar catálogo ──────────────────────────────────────────────
-  async function cargarCatalogo(busqueda = '') {
+  async function cargarCatalogo() {
     if (!grid) return;
 
     grid.innerHTML = `<div class="col-span-full flex justify-center py-16">
@@ -65,60 +127,29 @@
     </div>`;
 
     try {
-      const url = `${window.API_URL}/api/v1/pedidos/productos${busqueda ? `?busqueda=${encodeURIComponent(busqueda)}` : ''}`;
-      const resp = await fetch(url);
+      const resp = await fetch(`${window.API_URL}/api/v1/pedidos/productos`);
       const data = await resp.json();
 
       if (!resp.ok) throw new Error(data.mensaje || 'Error al cargar catálogo');
 
-      const productos = data.productos || [];
-
-      if (productos.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-16 text-on-surface-variant font-label-sm">Sin productos disponibles</div>`;
-        return;
-      }
-
-      // Ordenar según el select de Stitch
-      const orden = selectSort?.value || 'featured';
-      const ordenados = [...productos].sort((a, b) => {
-        if (orden === 'price-asc') return a.precio - b.precio;
-        if (orden === 'price-desc') return b.precio - a.precio;
-        return 0;
-      });
-
-      grid.innerHTML = ordenados.map(p => tarjetaProductoCatalogo(p, escHtml)).join('');
-
-      // Eventos: clic en botón → carrito
-
-      grid.querySelectorAll('.btn-agregar-carrito:not([disabled])').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          agregarAlCarrito({
-            producto_id:     parseInt(btn.dataset.id, 10),
-            nombre_producto: btn.dataset.nombre,
-            imagen_url:      btn.dataset.imagen,
-            precio_unitario: parseFloat(btn.dataset.precio),
-            color:           null,
-            talle:           null,
-          });
-          // Feedback visual breve
-          btn.textContent = '✓ Agregado';
-          btn.disabled = true;
-          setTimeout(() => {
-            btn.innerHTML = `<span translate="no" class="material-symbols-outlined text-[18px]">add_shopping_cart</span> Agregar`;
-            btn.disabled = false;
-          }, 1200);
-        });
-      });
-
+      productos = data.productos || [];
+      armarFiltros();
+      mostrarProductos();
     } catch (err) {
       console.error('[CU-011]', err);
       grid.innerHTML = `<div class="col-span-full text-center py-16 text-error font-label-sm">${err.message}</div>`;
     }
   }
 
-  // Ordenar sin recargar la API al cambiar el select
-  selectSort?.addEventListener('change', () => cargarCatalogo());
+  // Ordenar y filtrar sin recargar la API
+  [selectSort, selTalle, selColor].forEach(s => s.addEventListener('change', mostrarProductos));
+  categorias.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    categoria = btn.dataset.categoria;
+    categorias.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn));
+    mostrarProductos();
+  });
 
   // ── Actualizar links de navbar ─────────────────────────────────────────────
   const carritoLink = document.querySelector('a[href="#"]');

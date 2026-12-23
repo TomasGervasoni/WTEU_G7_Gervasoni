@@ -3,7 +3,7 @@
 <html class="light" lang="es"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>TOWN ESTILO URBANO - Catalog</title>
+<title>TOWN ESTILO URBANO - Catálogo</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700;800&amp;family=Inter:wght@400&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
@@ -179,7 +179,7 @@
 <button class="p-2 text-on-primary dark:text-on-primary-container hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200" onclick="window.location.href='PedidosMisPedidos.html'" title="Mis Pedidos">
 <span translate="no" class="material-symbols-outlined" data-icon="receipt_long" style="font-variation-settings: 'FILL' 0;">receipt_long</span>
 </button>
-<button class="p-2 text-on-primary dark:text-on-primary-container hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200" onclick="window.location.href='../../Seguridad/SeguridadPages/SeguridadLogin.html'" title="Login">
+<button class="p-2 text-on-primary dark:text-on-primary-container hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200" onclick="window.location.href='../../Seguridad/SeguridadPages/SeguridadLogin.html'" title="Ingresar">
 <span translate="no" class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 0;">person</span>
 </button>
 <button class="p-2 text-on-primary dark:text-on-primary-container hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200 relative" onclick="window.location.href='PedidosCarrito.html'" title="Carrito">
@@ -191,21 +191,18 @@
 </nav>
 <!-- Main Content Layout -->
 <div class="pt-16 min-h-screen max-w-7xl mx-auto w-full flex flex-col lg:flex-row">
-<!-- SideNavBar -->
-<aside class="sticky top-16 h-[calc(100vh-64px)] shrink-0 w-64 hidden lg:flex flex-col py-base px-gutter border-r border-outline-variant dark:border-outline bg-surface dark:bg-surface-dim overflow-y-auto z-40">
-<div class="mb-gutter mt-base">
-<h2 class="text-label-sm font-label-sm font-bold text-primary dark:text-on-surface tracking-widest uppercase">FILTER BY</h2>
-<p class="text-on-surface-variant dark:text-on-surface-variant text-label-sm font-label-sm mt-1">Refine your urban style</p>
+<!-- Filtros (CU-011): las opciones las completa PedidosCatalogo.js con los productos cargados -->
+<aside class="w-full lg:w-64 shrink-0 lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] lg:overflow-y-auto flex flex-col gap-4 py-gutter px-margin-mobile md:px-margin-desktop lg:px-gutter border-b lg:border-b-0 lg:border-r border-outline-variant bg-surface">
+<h2 class="text-label-sm font-label-sm font-bold text-primary tracking-widest uppercase">Filtrar por</h2>
+<div class="flex flex-wrap lg:flex-col gap-2" id="filtroCategorias" role="group" aria-label="Categoría"></div>
+<div class="grid grid-cols-2 lg:grid-cols-1 gap-4">
+<label class="text-label-sm font-label-sm text-on-surface-variant">Talle
+<select class="w-full mt-1 bg-surface border-outline-variant text-primary text-label-sm font-label-sm p-2 rounded-sm focus:border-primary focus:ring-0" id="filtroTalle"><option value="">Todos</option></select>
+</label>
+<label class="text-label-sm font-label-sm text-on-surface-variant">Color
+<select class="w-full mt-1 bg-surface border-outline-variant text-primary text-label-sm font-label-sm p-2 rounded-sm focus:border-primary focus:ring-0" id="filtroColor"><option value="">Todos</option></select>
+</label>
 </div>
-<nav class="flex-1 flex flex-col gap-2">
-<a class="flex items-center gap-3 px-3 py-2 text-primary font-bold bg-surface-container-high dark:bg-surface-container-highest rounded-lg" href="#">
-<span translate="no" class="material-symbols-outlined text-lg" data-icon="grid_view">grid_view</span>
-<span class="text-label-sm font-label-sm">All Items</span>
-</a>
-<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-low dark:hover:bg-inverse-surface transition-colors rounded-lg" href="#">
-<!-- Links rotos removidos -->
-</a>
-</nav>
 </aside>
 <!-- Main Canvas -->
 <main class="flex-1 overflow-y-auto px-margin-mobile md:px-margin-desktop py-gutter w-full">
@@ -213,91 +210,25 @@
 <div class="w-full h-64 mb-section-gap relative overflow-hidden bg-primary-container flex items-center justify-center gallery-shadow rounded-lg">
 <div class="absolute inset-0 opacity-40" data-alt="A cinematic, wide-angle shot of a minimalist, concrete urban architecture environment setting the mood for a high-end streetwear catalog. The lighting is moody and dramatic with deep shadows and soft highlights, primarily in monochrome with subtle blue undertones to match the tech/corporate streetwear vibe." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB6zU0jBm91a45ldgHr4X9qN46QWCQP3qkH7CV9SkeQx_b-AzIsC-HBwoyins8zEtBKT_jxO-jbJ65nybC6ckYGe4aJ6V9dOTZeyZRH2vBg5z7PghRcFk8qAP54C9fhNROQjc1_ZbhH7MOzV6RhGV38y6yifvyU8_biVRdpcA5dzSM2J3rnDpEL8m9o47loAq4uqIflC_BfllqU0DYb7jijfKh0N5No2a5uau3taXHVyR1KlFxWfjE')"></div>
 <div class="relative z-10 text-center">
-<h1 class="text-display-lg font-display-lg text-on-primary">THE NEW STANDARD</h1>
-<p class="text-body-lg font-body-lg text-on-primary-container mt-2">Architectural quality streetwear.</p>
+<h1 class="text-display-lg font-display-lg text-on-primary">EL NUEVO ESTÁNDAR</h1>
+<p class="text-body-lg font-body-lg text-on-primary-container mt-2">Indumentaria urbana de calidad.</p>
 </div>
 </div>
 <!-- Header/Sorting -->
 <div class="flex justify-between items-center mb-8 pb-4 border-b border-outline-variant/30">
-<h2 class="text-headline-md font-headline-md text-primary">Catalog</h2>
+<h2 class="text-headline-md font-headline-md text-primary">Catálogo</h2>
 <div class="flex items-center gap-4 text-label-sm font-label-sm text-on-surface-variant">
-<span>Showing 1-12 of 30</span>
-<select class="bg-surface border-outline-variant text-primary text-label-sm font-label-sm p-2 rounded-sm focus:border-primary focus:ring-0">
-<option value="featured">Sort by: Featured</option>
-<option value="price-asc">Price: Low to High</option>
-<option value="price-desc">Price: High to Low</option>
+<span id="cantidadProductos" aria-live="polite"></span>
+<select id="ordenProductos" aria-label="Ordenar por" class="bg-surface border-outline-variant text-primary text-label-sm font-label-sm p-2 rounded-sm focus:border-primary focus:ring-0">
+<option value="featured">Ordenar por: Destacados</option>
+<option value="price-asc">Precio: menor a mayor</option>
+<option value="price-desc">Precio: mayor a menor</option>
 </select>
 </div>
 </div>
 <!-- Product Grid -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 pb-section-gap">
-<!-- Product 1 -->
-<div class="group cursor-pointer">
-<div class="aspect-[4/5] bg-surface-container-lowest border border-outline-variant/20 rounded-sm mb-4 overflow-hidden relative gallery-shadow transition-transform duration-300 group-hover:-translate-y-1">
-<img class="w-full h-full object-cover object-center mix-blend-multiply" data-alt="A professional studio shot of a premium, heavyweight black cotton hoodie. The hoodie is laid flat or on an invisible mannequin against a stark, pure light gray background (#F8FAFC) to create a seamless borderless look. The lighting is soft and even, highlighting the architectural cut and high-quality fabric texture of the garment. Minimalist streetwear aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA2xZV9JA9VfdPC1CpSOz2EUJk_3-tt9O67q2lVPTGU4S9qC_jhGKmAGNzAJBNTkQujebqYgjg368jQD11iHxHCKjTYjU6rtufvRgNE2mpnNN52eczHarKyGdGRJq1qZ7RyI5u4VclsH2M5lNyYRw1_yH7qSP-q_G0XJf-olxPk5nDPVWEbmRpLCywgfXeow2E7rKzRPFklJvt4uvD_ef722_RHObM03wc2oIVg3C5uV6hrkFpo7qw"/>
-<div class="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-<button class="bg-primary text-on-primary w-10 h-10 rounded-full flex items-center justify-center hover:bg-secondary-fixed hover:text-on-secondary-fixed transition-colors" onclick="window.location.href='PedidosCarrito.html'">
-<span translate="no" class="material-symbols-outlined" data-icon="add_shopping_cart">add_shopping_cart</span>
-</button>
 </div>
-</div>
-<div>
-<h3 class="text-body-md font-body-md font-semibold text-primary">Heavyweight Core Hoodie</h3>
-<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Black / 400gsm Cotton</p>
-<p class="text-body-md font-body-md text-primary mt-2">$120.00</p>
-</div>
-</div>
-<!-- Product 2 -->
-<div class="group cursor-pointer">
-<div class="aspect-[4/5] bg-surface-container-lowest border border-outline-variant/20 rounded-sm mb-4 overflow-hidden relative gallery-shadow transition-transform duration-300 group-hover:-translate-y-1">
-<div class="absolute top-3 left-3 bg-primary text-on-primary text-[10px] font-label-sm uppercase px-2 py-1 tracking-wider z-10">New</div>
-<img class="w-full h-full object-cover object-center mix-blend-multiply" data-alt="A crisp, high-end studio product photograph of a structured white oversized t-shirt. The t-shirt is displayed cleanly against a light gray background (#F8FAFC). The fabric looks thick and premium. The lighting is bright and directional to show the drape and cut. Modern minimalist urban fashion aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuApZPBPlFeFWpxzMuxtTOza1FdzPOUlHXPHbCt6Wn7LgQEfsWc64ComLHRn9NEcw9f28_cxxrMI0AlJneSmqvKlfwE24g6F17t_I8IHwbOfyNsG01F8TIC9wQr4t4Fcits-WWWkFlrbyvU8LAuuUs85Jr14xjKVyYwiTkoUsHfrg8nxXUBJtn3FRLW-P7AmjqDDo7gH6XE_pYHFe_c2NOajpCStDXPdAYcT--M0V_n84yrgis8GJn4"/>
-<div class="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-<button class="bg-primary text-on-primary w-10 h-10 rounded-full flex items-center justify-center hover:bg-secondary-fixed hover:text-on-secondary-fixed transition-colors" onclick="window.location.href='PedidosCarrito.html'">
-<span translate="no" class="material-symbols-outlined" data-icon="add_shopping_cart">add_shopping_cart</span>
-</button>
-</div>
-</div>
-<div>
-<h3 class="text-body-md font-body-md font-semibold text-primary">Structure Box Tee</h3>
-<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">White / Organic Cotton</p>
-<p class="text-body-md font-body-md text-primary mt-2">$65.00</p>
-</div>
-</div>
-<!-- Product 3 -->
-<div class="group cursor-pointer">
-<div class="aspect-[4/5] bg-surface-container-lowest border border-outline-variant/20 rounded-sm mb-4 overflow-hidden relative gallery-shadow transition-transform duration-300 group-hover:-translate-y-1">
-<img class="w-full h-full object-cover object-center mix-blend-multiply" data-alt="Detailed studio shot of technical urban cargo pants in a dark navy tone. The pants feature subtle, functional pockets and a tailored fit. Displayed against a uniform light gray background (#F8FAFC). The image emphasizes the technical fabric texture and architectural construction of the garment. High-contrast, clean corporate streetwear look." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCT4CElm4h8W_lzShSIEOvT2kI2dLpOcOt5UZraQwf222hTd3_4yA_uI5oxV0TkGiM4ap1QvV6BxkPBsPkoZjMkJ_1NwpTfTIbU2HM5f3zK94DTeTYgmHu9QoIemzSBOzffIDd_D7CVF2Pi2HBZTAobv13kgbGtt--mpqAERZU2HK8HBKATALUJ2ANULdinF9rgRxno88HJHvzueCC7iP3LJtUckF1D13zOlV6mSbX8dv3W33GUlps"/>
-<div class="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-<button class="bg-primary text-on-primary w-10 h-10 rounded-full flex items-center justify-center hover:bg-secondary-fixed hover:text-on-secondary-fixed transition-colors" onclick="window.location.href='PedidosCarrito.html'">
-<span translate="no" class="material-symbols-outlined" data-icon="add_shopping_cart">add_shopping_cart</span>
-</button>
-</div>
-</div>
-<div>
-<h3 class="text-body-md font-body-md font-semibold text-primary">Tech-Twill Cargo Pant</h3>
-<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Navy / Water-Resistant</p>
-<p class="text-body-md font-body-md text-primary mt-2">$145.00</p>
-</div>
-</div>
-<!-- Product 4 -->
-<div class="group cursor-pointer">
-<div class="aspect-[4/5] bg-surface-container-lowest border border-outline-variant/20 rounded-sm mb-4 overflow-hidden relative gallery-shadow transition-transform duration-300 group-hover:-translate-y-1">
-<img class="w-full h-full object-cover object-center mix-blend-multiply" data-alt="A minimalist studio photo of a sleek, dark olive green zip-up jacket. The jacket is styled symmetrically against a light gray background (#F8FAFC) to mimic a gallery presentation. The fabric has a slight matte sheen indicating weather resistance. The lighting is pristine, casting a very soft shadow to give depth without looking messy." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwtSCX8klFWZcFa6Ep-j9aNnsMFonmepc2idoPbCKgilejNerb9hBff_rQEoe2XPpeURVSzp5XNjVy5F4jyETjEIsKwMqyNaGetVGlgYS1k8dSQux-SiPIK8AcUCtzTNUH-gsfJ_ZwBZaiuFwtNYOnnaiQOYr2JMoRUv7wD6_wlkuemqpkU1pUZETSY3U2XOau_6NHw0atw-N-JJ2NOWZtilgJLGuExrauRC8dCGA9plXABjWJk8c"/>
-<div class="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-<button class="bg-primary text-on-primary w-10 h-10 rounded-full flex items-center justify-center hover:bg-secondary-fixed hover:text-on-secondary-fixed transition-colors" onclick="window.location.href='PedidosCarrito.html'">
-<span translate="no" class="material-symbols-outlined" data-icon="add_shopping_cart">add_shopping_cart</span>
-</button>
-</div>
-</div>
-<div>
-<h3 class="text-body-md font-body-md font-semibold text-primary">Modular Shell Jacket</h3>
-<p class="text-label-sm font-label-sm text-on-surface-variant mt-1">Olive / Ripstop Nylon</p>
-<p class="text-body-md font-body-md text-primary mt-2">$210.00</p>
-</div>
-</div>
-</div>
-
 </main>
 </div>
 <!-- Footer -->
@@ -307,7 +238,7 @@
 <div class="flex gap-6 mt-4">
 <!-- Links rotos removidos -->
 </div>
-<p class="text-on-primary-container text-label-sm font-label-sm mt-8 opacity-50">© 2024 TOWN ESTILO URBANO. ARCHITECTURAL QUALITY.</p>
+<p class="text-on-primary-container text-label-sm font-label-sm mt-8 opacity-50">© 2024 TOWN ESTILO URBANO. CALIDAD URBANA.</p>
 </div>
 </footer>
 <script src="/config/config.js"></script>
