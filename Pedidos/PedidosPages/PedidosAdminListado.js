@@ -46,6 +46,18 @@
       </ol>`;
   }
 
+  // ── CU-038 — Seña y saldo del pedido ──────────────────────────────────────
+  function resumenCobros(p) {
+    const cobrado = p.cobros.reduce((s, c) => s + (c.pagado ? Number(c.monto) : 0), 0);
+    const falta   = Math.round((p.total - cobrado) * 100) / 100;
+    const lineas  = p.cobros.map(c => `${c.sena ? 'Seña' : 'Pago'} de ${pesos(c.monto)}: <strong class="${c.pagado ? 'text-secondary' : 'text-error'}">${c.pagado ? 'cobrado' : 'sin pagar'}</strong>`);
+    if (p.estado !== 'cancelado') {
+      lineas.push(falta > 0 ? `Falta cobrar: <strong class="text-error">${pesos(falta)}</strong>`
+        : falta < 0 ? `Cobraste ${pesos(-falta)} de más` : '<strong class="text-secondary">Todo cobrado</strong>');
+    }
+    return lineas.length ? `<div class="px-6 py-3 border-t border-outline-variant flex flex-wrap gap-x-6 gap-y-1 text-sm text-primary">${lineas.map(l => `<span>${l}</span>`).join('')}</div>` : '';
+  }
+
   // ── CU-014 — Lo que hace falta para armar el pedido (tildado = listo) ─────
   const casillasPreparacion = p => `
     <fieldset class="flex flex-wrap items-center gap-x-5 gap-y-2" data-id="${p.id}">
@@ -139,6 +151,10 @@
               ${est.label.toUpperCase()}
             </span>
             <span class="font-headline-md text-headline-md font-bold text-primary">$${Number(p.total).toFixed(2)}</span>
+            ${p.estado === 'cancelado' ? '' : `
+            <button class="btn-editar-pedido flex items-center gap-1.5 px-3 py-1.5 border border-outline-variant rounded font-label-sm text-label-sm text-on-surface-variant hover:border-primary hover:text-primary transition-colors disabled:opacity-50" data-id="${p.id}">
+              <span translate="no" class="material-symbols-outlined text-[16px]">edit</span>Editar
+            </button>`}
           </div>
         </div>
 
@@ -147,7 +163,7 @@
           <div class="flex-1">
             <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">Cliente</p>
             <p class="font-body-md font-semibold text-primary">${escHtml(p.nombre_cliente)}</p>
-            ${p.usuario_login ? `<p class="text-xs text-on-surface-variant">${p.notas ? 'Cargado por ' : ''}@${escHtml(p.usuario_login)}</p>` : ''}
+            ${p.usuario_login ? `<p class="text-xs text-on-surface-variant">${p.notas?.startsWith('Cargado a mano') ? 'Cargado por ' : ''}@${escHtml(p.usuario_login)}</p>` : ''}
             ${p.whatsapp ? `<p class="text-xs text-on-surface-variant mt-1">📱 ${escHtml(p.whatsapp)}</p>` : ''}
             ${p.email    ? `<p class="text-xs text-on-surface-variant">✉ ${escHtml(p.email)}</p>` : ''}
           </div>
@@ -164,18 +180,25 @@
           </div>
         </div>
 
+        ${resumenCobros(p)}
+
         <!-- Footer: recorrido del pedido + próximo paso, y cancelar aparte -->
         <div class="px-6 py-4 border-t border-outline-variant space-y-4">
           ${p.estado === 'cancelado' ? '' : recorridoEstados(p.estado)}
           ${['pendiente', 'confirmado', 'en_preparacion'].includes(p.estado) ? casillasPreparacion(p) : ''}
           ${esFinal ? `
           <p class="font-label-sm text-label-sm text-on-surface-variant italic">${p.estado === 'cancelado' ? 'Pedido cancelado' : 'Pedido finalizado'}</p>` : `
-          ${p.estado === 'pendiente' ? '<p class="text-xs text-on-surface-variant">Se confirma solo cuando Mercado Pago aprueba el pago. Si cobraste por transferencia o en efectivo, confirmalo acá.</p>' : ''}
+          ${p.estado === 'pendiente' ? '<p class="text-xs text-on-surface-variant">Se confirma solo cuando Mercado Pago aprueba el pago. Si cobraste la seña o el total por transferencia o en efectivo, cargalo acá.</p>' : ''}
           <div class="flex flex-col sm:flex-row justify-between gap-3">
+            ${p.estado === 'pendiente' ? `
+            <button class="btn-editar-pedido flex items-center justify-center gap-2 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:opacity-90 transition-opacity disabled:opacity-50"
+              data-id="${p.id}" data-cobros="1">
+              Cargar seña o pago<span translate="no" class="material-symbols-outlined text-[16px]">payments</span>
+            </button>` : `
             <button class="btn-cambiar-estado flex items-center justify-center gap-2 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:opacity-90 transition-opacity disabled:opacity-50"
-              data-id="${p.id}" data-total="${p.total}" data-estado="${siguienteEstado(p.estado)}">
+              data-id="${p.id}" data-estado="${siguienteEstado(p.estado)}">
               Pasar a ${ESTADOS_DISPLAY[siguienteEstado(p.estado)].label}<span translate="no" class="material-symbols-outlined text-[16px]">arrow_forward</span>
-            </button>
+            </button>`}
             <button class="btn-cambiar-estado flex items-center justify-center gap-2 border border-error text-error font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:bg-error-container transition-colors disabled:opacity-50"
               data-id="${p.id}" data-estado="cancelado">
               <span translate="no" class="material-symbols-outlined text-[16px]">cancel</span>Cancelar pedido
@@ -187,7 +210,11 @@
 
     // ── Listeners: CU-014 cambiar estado ────────────────────────────────────
     listaPedidos.querySelectorAll('.btn-cambiar-estado').forEach(btn => {
-      btn.addEventListener('click', () => btn.dataset.estado === 'confirmado' ? abrirCobro(btn.dataset) : cambiarEstado(btn));
+      btn.addEventListener('click', () => cambiarEstado(btn));
+    });
+    // Confirmar a mano es registrar la seña o el pago (CU-023)
+    listaPedidos.querySelectorAll('.btn-editar-pedido').forEach(btn => {
+      btn.addEventListener('click', () => abrirPedido(btn, pedidos.find(p => p.id === Number(btn.dataset.id)), Boolean(btn.dataset.cobros)));
     });
   }
 
@@ -212,67 +239,8 @@
     }
   });
 
-  // ── CU-023 — Confirmar a mano = registrar la plata recibida ───────────────
-  // cross-module: el pago lo guarda Pagos, que además confirma el pedido
-  document.body.insertAdjacentHTML('beforeend', `
-  <dialog id="dialogoCobro" class="w-[calc(100%-2rem)] max-w-sm p-0 rounded-lg shadow-xl bg-surface-container-lowest backdrop:bg-black/30" aria-labelledby="cobroTitulo">
-    <form class="p-6 flex flex-col gap-4">
-      <h2 id="cobroTitulo" class="font-headline-md text-headline-md text-primary"></h2>
-      <p class="text-sm text-on-surface-variant">El pedido pasa a Confirmado y <strong id="cobroTotal"></strong> se suman a las ventas del mes. Confirmá solo si ya tenés la plata.</p>
-      <label class="font-label-sm text-label-sm text-on-surface-variant">¿Cómo pagó?
-        <select id="cobroMetodo" required class="w-full mt-1 border border-outline-variant rounded px-3 py-2 bg-surface-container-lowest text-on-surface">
-          <option value="">Elegí una opción</option>
-          <option value="transferencia">Transferencia</option>
-          <option value="efectivo">Efectivo</option>
-        </select>
-      </label>
-      <p id="cobroError" class="text-error text-sm" role="alert"></p>
-      <div class="flex gap-3">
-        <button type="button" id="cobroCancelar" class="flex-1 py-3 border border-outline-variant rounded font-label-sm text-label-sm uppercase text-on-surface-variant">Volver</button>
-        <button type="submit" class="flex-1 py-3 bg-primary text-on-primary rounded font-label-sm text-label-sm uppercase disabled:opacity-50">Confirmar cobro</button>
-      </div>
-    </form>
-  </dialog>`);
-  const dialogoCobro = document.getElementById('dialogoCobro');
-  const formCobro    = dialogoCobro.querySelector('form');
-  const cobroError   = document.getElementById('cobroError');
-
-  function abrirCobro({ id, total }) {
-    formCobro.reset();
-    formCobro.dataset.id = id;
-    cobroError.textContent = '';
-    document.getElementById('cobroTitulo').textContent = `Cobro del pedido #${id}`;
-    document.getElementById('cobroTotal').textContent  = `$${Number(total).toFixed(2)}`;
-    dialogoCobro.showModal();
-  }
-  document.getElementById('cobroCancelar').addEventListener('click', () => dialogoCobro.close());
-  dialogoCobro.addEventListener('click', e => { if (e.target === dialogoCobro) dialogoCobro.close(); });
-
-  formCobro.addEventListener('submit', async e => {
-    e.preventDefault();
-    const btn = formCobro.querySelector('[type="submit"]');
-    btn.disabled = true;
-    try {
-      const resp = await fetch(`${window.API_URL}/api/v1/pagos/admin/manual`, {
-        method:      'POST',
-        credentials: 'include',
-        headers:     { 'Content-Type': 'application/json' },
-        body:        JSON.stringify({ pedido_id: Number(formCobro.dataset.id), metodo: document.getElementById('cobroMetodo').value }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.mensaje || 'No se pudo registrar el cobro');
-      dialogoCobro.close();
-      cargarKPIs();
-      await cargarPedidos();
-    } catch (err) {
-      cobroError.textContent = err.message;
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
-  // ── CU-032 — Registrar un pedido hecho fuera de la tienda ────────
-  iniciarVentaManual(document.getElementById('btnNuevaVenta'), escHtml, () => { cargarKPIs(); cargarPedidos(); });
+  // ── CU-032 / CU-038 — Registrar o editar un pedido, con su seña y sus pagos ─
+  const abrirPedido = iniciarVentaManual(document.getElementById('btnNuevaVenta'), escHtml, () => { cargarKPIs(); cargarPedidos(); });
 
   // ── CU-014 — Cambiar estado ───────────────────────────────────────────────
   async function cambiarEstado(btn) {

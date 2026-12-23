@@ -10,7 +10,7 @@ personalizada con estampado DTF. Es el Trabajo Práctico Final de la materia
 PP3 (Colegio Universitario IES, Analista de Sistemas, Ciclo 2026).
 
 La documentación del proyecto (Word/PDF con Objetivo-Límites-Alcance,
-Requerimientos Funcionales RF-001 a RF-041, y Casos de Uso CU-001 a CU-037
+Requerimientos Funcionales RF-001 a RF-042, y Casos de Uso CU-001 a CU-038
 con sus diagramas de secuencia/actividad) es la ÚNICA fuente de verdad.
 Antes de programar un caso de uso, releé su ficha en la sección 10.4
 (Realización de Casos de Uso) del documento: objetivo, precondiciones,
@@ -232,7 +232,7 @@ WTEU_G7_Gervasoni/
 | Clientes        | Administración de Clientes        | CU-004 a CU-008 |
 | Pedidos         | Gestión de Pedidos                | CU-009 a CU-019, CU-032, CU-033 y CU-035 |
 | Cancelacion     | Cancelación de Pedidos            | CU-020 a CU-022 |
-| Pagos           | Pagos                             | CU-023 a CU-026, CU-034 y CU-037 |
+| Pagos           | Pagos                             | CU-023 a CU-026, CU-034, CU-037 y CU-038 |
 | Dashboard       | Reportería y Dashboard            | CU-027 a CU-031 |
 
 ## 8. Pendientes conocidos (no resolver salvo pedido explícito)

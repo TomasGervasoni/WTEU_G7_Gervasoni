@@ -3,15 +3,18 @@
 // =============================================================================
 // Pedidos/PedidosComponents/PedidosVentaManual.js
 // Ventana del panel para registrar un pedido hecho fuera de la tienda (ej. por
-// WhatsApp), pendiente o ya cobrado (CU-032).
+// WhatsApp) y para editar cualquier pedido, con su seña y sus pagos (CU-032, CU-038).
 // Necesita PedidosProductoCard.js cargado antes (esPersonalizado).
-// cross-module: lo guarda Pagos, que crea el pedido y, si ya se cobró, su pago.
+// cross-module: lo guarda Pagos, junto con la seña y los pagos.
 // =============================================================================
 
 // Lo que hace falta para armar un pedido: mismas claves que PREPARACION en PedidosServices.js
 const PREPARACION = { ropa_base: 'Ropa base', dtf: 'DTF impreso', disenos: 'Diseños' };
 
+const pesos = n => Number(n).toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
+
 /**
+ * Devuelve la función que abre la ventana para editar un pedido del listado.
  * @param {HTMLElement} boton     - Abre la ventana
  * @param {Function}    escHtml   - Función de escape (pasada desde el caller)
  * @param {Function}    alGuardar - Se llama después de registrar el pedido
@@ -25,7 +28,6 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
     <form class="p-4 sm:p-6 flex flex-col gap-4">
       <div>
         <h2 id="ventaTitulo" class="font-headline-md text-xl font-semibold text-primary">Registrar pedido</h2>
-        <p class="text-sm text-on-surface-variant">Para pedidos por WhatsApp o en persona.</p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="${etiqueta}">Cliente *<input name="nombre_cliente" required maxlength="150" class="${campo}"></label>
@@ -37,33 +39,24 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
       <button type="button" id="ventaAgregar" class="self-start flex items-center gap-1 py-2 font-label-sm text-label-sm uppercase text-primary underline">
         <span translate="no" class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Agregar otro producto
       </button>
-      <fieldset class="flex flex-wrap gap-x-5 gap-y-1">
+      <fieldset id="ventaPreparacion" class="flex flex-wrap gap-x-5 gap-y-1">
         <legend class="${etiqueta} mb-1">¿Qué está listo? Lo que no tildes queda como faltante</legend>
         ${Object.entries(PREPARACION).map(([clave, texto]) => `
         <label class="flex items-center gap-2 py-1 text-sm text-primary"><input type="checkbox" name="preparacion" value="${clave}" class="w-5 h-5 rounded border-outline text-secondary focus:ring-secondary">${texto}</label>`).join('')}
       </fieldset>
       <label class="${etiqueta}">Anotaciones<textarea name="notas" rows="2" maxlength="1000" class="${campo}"></textarea></label>
-      <p class="flex justify-between items-center font-semibold text-primary text-lg">Total <span id="ventaTotal" aria-live="polite"></span></p>
-      <fieldset>
-        <legend class="${etiqueta} mb-1">Estado del pedido</legend>
-        <div class="flex gap-3">
-          <label class="relative flex-1 cursor-pointer">
-            <input type="radio" name="estado" value="pendiente" checked class="peer sr-only">
-            <span class="block text-center py-2 rounded border border-outline-variant text-on-surface-variant peer-checked:bg-secondary peer-checked:border-secondary peer-checked:text-on-secondary peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-secondary"><strong class="block text-sm">Pendiente</strong><span class="text-xs">Todavía no pagó</span></span>
-          </label>
-          <label class="relative flex-1 cursor-pointer">
-            <input type="radio" name="estado" value="confirmado" class="peer sr-only">
-            <span class="block text-center py-2 rounded border border-outline-variant text-on-surface-variant peer-checked:bg-secondary peer-checked:border-secondary peer-checked:text-on-secondary peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-secondary"><strong class="block text-sm">Confirmado</strong><span class="text-xs">Ya pagó</span></span>
-          </label>
-        </div>
+      <fieldset class="min-w-0">
+        <legend class="${etiqueta} mb-1">Seña y pagos (lo cobrado suma a las ventas del mes)</legend>
+        <div id="ventaCobros" class="flex flex-col gap-3"></div>
+        <button type="button" id="ventaSaldo" class="mt-2 flex items-center gap-1 py-2 font-label-sm text-label-sm uppercase text-primary underline">
+          <span translate="no" class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Cargar el saldo
+        </button>
       </fieldset>
-      <label class="${etiqueta}" hidden>¿Cómo pagó? * (suma a las ventas del mes)
-        <select name="metodo" class="${campo} pr-8">
-          <option value="">Elegí una opción</option>
-          <option value="transferencia">Transferencia</option>
-          <option value="efectivo">Efectivo</option>
-        </select>
-      </label>
+      <dl class="grid grid-cols-[1fr_auto] gap-y-1 text-sm text-on-surface-variant" aria-live="polite">
+        <dt class="font-semibold text-primary text-lg">Total</dt><dd id="ventaTotal" class="text-right font-semibold text-primary text-lg"></dd>
+        <dt>Cobrado</dt><dd id="ventaCobrado" class="text-right"></dd>
+        <dt>Falta cobrar</dt><dd id="ventaFalta" class="text-right font-semibold"></dd>
+      </dl>
       <p id="ventaError" class="text-error text-sm" role="alert"></p>
       <div class="flex gap-3">
         <button type="button" id="ventaCancelar" class="flex-1 py-3 border border-outline-variant rounded font-label-sm text-label-sm uppercase text-on-surface-variant">Cancelar</button>
@@ -76,7 +69,9 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   const form    = dialogo.querySelector('form');
   const filas   = document.getElementById('ventaItems');
   const error   = document.getElementById('ventaError');
+  const cobros  = document.getElementById('ventaCobros');
   let productos = null;
+  let editando  = null; // pedido que se está editando; null si es uno nuevo
 
   const unicos = valores => [...new Set(valores.filter(Boolean))];
   const de     = (fila, nombre) => fila.querySelector(`[data-campo="${nombre}"]`);
@@ -88,10 +83,49 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
     select.parentElement.hidden = valores.length === 0;
   }
 
+  let sinCargar = 0; // lo que falta sumar en seña y pagos para llegar al total
+  const pagosMP = () => (editando?.cobros || []).filter(c => c.metodo === 'mercadopago');
+
+  // metodo: cómo pagó, o null si la seña está acordada pero todavía no la pagó
+  function agregarCobro({ id = '', sena = false, monto = '', metodo = null } = {}) {
+    const opciones = { '': 'No, falta pagar', transferencia: 'Sí, por transferencia', efectivo: 'Sí, en efectivo', ...(metodo === 'otro' && { otro: 'Sí, por otro medio' }) };
+    cobros.insertAdjacentHTML('beforeend', `
+    <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-outline-variant rounded min-w-0" data-id="${id}" data-sena="${sena ? 1 : ''}">
+      <label class="${etiqueta}">${sena ? 'Seña' : 'Pago'} $<input data-campo="monto" type="number" min="0.01" step="0.01" value="${monto}" class="${campo}"></label>
+      <label class="${etiqueta}">¿Ya lo pagó?<select data-campo="metodo" class="${campo} pr-8">
+        ${Object.entries(opciones).map(([v, t]) => `<option value="${v}" ${v === (metodo || '') ? 'selected' : ''}>${t}</option>`).join('')}
+      </select></label>
+      ${sena ? '' : '<button type="button" data-quitar-cobro class="sm:col-span-2 justify-self-start py-1 text-sm text-error underline">Quitar pago</button>'}
+    </fieldset>`);
+  }
+
   function mostrarTotal() {
     const total = [...filas.children].reduce((s, f) => s + Number(de(f, 'precio').value) * Number(de(f, 'cantidad').value), 0);
-    document.getElementById('ventaTotal').textContent = `$${total.toFixed(2)}`;
+    const pagos   = [...cobros.querySelectorAll('fieldset')].map(f => ({ monto: Number(de(f, 'monto').value), pagado: Boolean(de(f, 'metodo').value) }));
+    const cobrado = pagosMP().concat(pagos).reduce((s, c) => s + (c.pagado ? Number(c.monto) : 0), 0);
+    const cargado = pagosMP().concat(pagos).reduce((s, c) => s + Number(c.monto), 0);
+    const falta = Math.round((total - cobrado) * 100) / 100;
+    document.getElementById('ventaTotal').textContent   = pesos(total);
+    document.getElementById('ventaCobrado').textContent = pesos(cobrado);
+    document.getElementById('ventaFalta').textContent   = falta < 0 ? `Cobraste ${pesos(-falta)} de más` : pesos(falta);
+    sinCargar = Math.round((total - cargado) * 100) / 100;
+    document.getElementById('ventaSaldo').classList.toggle('hidden', sinCargar <= 0);
+    // Si se eligió cómo pagó, el monto no puede quedar vacío
+    cobros.querySelectorAll('fieldset').forEach(f => { de(f, 'monto').required = Boolean(de(f, 'metodo').value); });
     filas.querySelectorAll('[data-quitar]').forEach(b => { b.hidden = filas.children.length === 1; });
+  }
+
+  // Un producto que ya estaba en el pedido se corrige escribiendo: puede no existir más en el catálogo
+  function agregarFilaExistente(i) {
+    filas.insertAdjacentHTML('beforeend', `
+    <fieldset class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 border border-outline-variant rounded min-w-0" data-id="${i.id}">
+      <label class="${etiqueta} col-span-2 sm:col-span-4">Producto *<input data-campo="detalle" required maxlength="150" value="${escHtml(i.nombre_producto)}" class="${campo}"></label>
+      <label class="${etiqueta}">Color<input data-campo="color" maxlength="50" value="${escHtml(i.color)}" class="${campo}"></label>
+      <label class="${etiqueta}">Talle<input data-campo="talle" maxlength="10" value="${escHtml(i.talle)}" class="${campo}"></label>
+      <label class="${etiqueta}">Cantidad *<input data-campo="cantidad" type="number" min="1" step="1" value="${i.cantidad}" required class="${campo}"></label>
+      <label class="${etiqueta}">Precio c/u $ *<input data-campo="precio" type="number" min="0.01" step="0.01" value="${i.precio_unitario}" required class="${campo}"></label>
+      <button type="button" data-quitar class="col-span-2 sm:col-span-4 justify-self-start py-1 text-sm text-error underline">Quitar producto</button>
+    </fieldset>`);
   }
 
   function agregarFila() {
@@ -115,6 +149,7 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
 
   filas.addEventListener('change', e => {
     const fila = e.target.closest('fieldset');
+    if (fila.dataset.id) return; // ya estaba en el pedido: no depende del catálogo
     const variantes = productos.find(p => String(p.id) === de(fila, 'producto').value)?.variantes || [];
     if (e.target === de(fila, 'producto')) {
       const precio = Number(productos.find(p => String(p.id) === e.target.value)?.precio);
@@ -137,20 +172,47 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   });
   document.getElementById('ventaAgregar').addEventListener('click', agregarFila);
 
-  // Confirmado es que ya se cobró: hace falta saber cómo
-  function pedirMetodo() {
-    const cobrado = form.elements.estado.value === 'confirmado';
-    form.elements.metodo.required = cobrado;
-    form.elements.metodo.parentElement.hidden = !cobrado;
+  cobros.addEventListener('input', mostrarTotal);
+  cobros.addEventListener('click', e => {
+    if (!e.target.closest('[data-quitar-cobro]')) return;
+    e.target.closest('fieldset').remove();
+    mostrarTotal();
+  });
+  document.getElementById('ventaSaldo').addEventListener('click', () => {
+    agregarCobro({ monto: sinCargar });
+    mostrarTotal();
+    de(cobros.lastElementChild, 'metodo').focus();
+  });
+
+  // Deja la ventana lista para un pedido nuevo (null) o para editar uno
+  function cargar(pedido) {
+    editando = pedido;
+    form.reset();
+    error.textContent = '';
+    filas.innerHTML = cobros.innerHTML = '';
+    document.getElementById('ventaTitulo').textContent = pedido ? `Editar pedido #${pedido.id}` : 'Registrar pedido';
+    document.getElementById('ventaPreparacion').classList.toggle('hidden', Boolean(pedido)); // se tilda desde el listado
+    form.querySelector('[type="submit"]').textContent = pedido ? 'Guardar' : 'Registrar';
+    if (pedido) {
+      ['nombre_cliente', 'whatsapp', 'email', 'direccion'].forEach(c => { form.elements[c].value = pedido[c] || ''; });
+      form.elements.notas.value = (pedido.notas || '').replace(/^Cargado a mano(: )?/, '');
+      pedido.items.forEach(agregarFilaExistente);
+      pagosMP().forEach(c => cobros.insertAdjacentHTML('beforeend', `<p class="text-sm text-on-surface-variant">Mercado Pago: ${pesos(c.monto)} cobrados</p>`));
+    } else {
+      agregarFila();
+    }
+    const manuales = (pedido?.cobros || []).filter(c => c.metodo !== 'mercadopago');
+    if (!manuales.some(c => c.sena) && !manuales.some(c => c.pagado) && !pagosMP().length) agregarCobro({ sena: true });
+    manuales.forEach(c => agregarCobro({ ...c, metodo: c.pagado ? c.metodo : null }));
+    mostrarTotal();
   }
-  form.addEventListener('change', e => { if (e.target.name === 'estado') pedirMetodo(); });
 
   // Al cerrar sin registrar no se borra lo cargado: al volver a abrir sigue ahí
   document.getElementById('ventaCancelar').addEventListener('click', () => dialogo.close());
   window.cerrarAlTocarFuera(dialogo, () => dialogo.close());
 
-  boton.addEventListener('click', async () => {
-    boton.disabled = true;
+  async function abrir(desde, pedido = null, irACobros = false) {
+    desde.disabled = true;
     try {
       if (!productos) {
         const resp = await fetch(`${window.API_URL}/api/v1/pedidos/productos`);
@@ -159,16 +221,18 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
         const esSet = p => /^set\b/i.test(p.nombre);
         productos = (await resp.json()).productos.filter(esPersonalizado)
           .sort((a, b) => esSet(a) - esSet(b) || a.nombre.localeCompare(b.nombre, 'es'));
-        agregarFila();
       }
+      if (pedido || editando || !filas.children.length) cargar(pedido);
       dialogo.showModal();
+      if (irACobros) cobros.scrollIntoView({ block: 'center' });
     } catch {
       productos = null;
       alert('No se pudieron cargar los productos. Probá de nuevo.');
     } finally {
-      boton.disabled = false;
+      desde.disabled = false;
     }
-  });
+  }
+  boton.addEventListener('click', () => abrir(boton));
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -176,35 +240,37 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
     const datos = new FormData(form);
     const preparacion = datos.getAll('preparacion');
     datos.delete('preparacion');
-    const { metodo, estado, ...datosCliente } = Object.fromEntries([...datos].map(([k, v]) => [k, v.trim()]));
+    const datosCliente = Object.fromEntries([...datos].map(([k, v]) => [k, v.trim()]));
     error.textContent = '';
     btn.disabled = true;
     try {
-      const resp = await fetch(`${window.API_URL}/api/v1/pagos/admin/venta`, {
-        method:      'POST',
+      const resp = await fetch(`${window.API_URL}/api/v1/pagos/admin/venta${editando ? `/${editando.id}` : ''}`, {
+        method:      editando ? 'PUT' : 'POST',
         credentials: 'include',
         headers:     { 'Content-Type': 'application/json' },
         body:        JSON.stringify({
           datosCliente,
-          metodo,
-          estado,
           preparacion,
+          cobros: [...cobros.querySelectorAll('fieldset')].filter(f => de(f, 'monto').value).map(f => ({
+            id:     Number(f.dataset.id) || null,
+            sena:   Boolean(f.dataset.sena),
+            monto:  Number(de(f, 'monto').value),
+            metodo: de(f, 'metodo').value || null,
+          })),
           items: [...filas.children].map(f => ({
-            producto_id:     Number(de(f, 'producto').value) || null,
+            id:              Number(f.dataset.id) || null,
+            producto_id:     Number(de(f, 'producto')?.value) || null,
             detalle:         de(f, 'detalle').value.trim(),
-            color:           de(f, 'color').value || null,
-            talle:           de(f, 'talle').value || null,
+            color:           de(f, 'color').value.trim() || null,
+            talle:           de(f, 'talle').value.trim() || null,
             cantidad:        Number(de(f, 'cantidad').value),
             precio_unitario: Number(de(f, 'precio').value),
           })),
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.mensaje || 'No se pudo registrar el pedido');
-      form.reset();
-      pedirMetodo();
-      filas.innerHTML = '';
-      agregarFila();
+      if (!resp.ok) throw new Error(data.mensaje || 'No se pudo guardar el pedido');
+      cargar(null);
       dialogo.close();
       alGuardar();
     } catch (err) {
@@ -213,4 +279,6 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
       btn.disabled = false;
     }
   });
+
+  return abrir;
 }
