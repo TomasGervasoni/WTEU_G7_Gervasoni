@@ -123,6 +123,8 @@ automática de Node. En **Settings → Environment Variables**, agregar:
 | `CLOUDINARY_API_SECRET` | API Secret de Cloudinary |
 | `CORS_ORIGINS` | Dominio de producción de Vercel, sin `/` final (ej. `https://wteu.vercel.app`) |
 | `MP_ACCESS_TOKEN` / `MP_PUBLIC_KEY` | Credenciales de MercadoPago existentes |
+| `MP_WEBHOOK_SECRET` | Clave secreta del webhook, del panel de MercadoPago |
+| `MP_ENV` | `production` para cobrar de verdad |
 | `MP_BACK_URL_BASE` | URL pública final de Vercel |
 
 No configurar `DB_HOST`, `DB_USER`, `DB_PASSWORD` ni `DB_NAME` en producción si

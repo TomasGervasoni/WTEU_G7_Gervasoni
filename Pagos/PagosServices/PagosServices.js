@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('crypto');
+
 // =============================================================================
 // Pagos/PagosServices/PagosServices.js
 // Lógica de negocio del módulo Pagos (CU-020, CU-021, CU-022, CU-023).
@@ -149,7 +151,7 @@ async function crearPreferenciaMercadoPago(pedidoId, usuarioId) {
         pending: `${BASE_URL}/api/v1/pagos/mp/retorno?status=pending&pedido_id=${pedidoId}`,
       },
       // NOTA: auto_return removido intencionalmente para evitar error conocido de MP sandbox
-      notification_url: `${BASE_URL}/api/v1/pagos/mp/webhook`,
+      notification_url: `${BASE_URL}/api/v1/pagos/mp/webhook?source_news=webhooks`,
     }),
   });
 
@@ -180,6 +182,22 @@ async function crearPreferenciaMercadoPago(pedidoId, usuarioId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// CU-021 — Comprobar que el aviso lo firmó MercadoPago (header x-signature)
+// Sin MP_WEBHOOK_SECRET no se comprueba: el pago igual se consulta en la API de MP.
+// ─────────────────────────────────────────────────────────────────────────────
+function firmaWebhookValida({ firma, requestId, dataId }) {
+  const secreto = process.env.MP_WEBHOOK_SECRET;
+  if (!secreto) return true;
+
+  const partes = Object.fromEntries(String(firma || '').split(',').map(p => p.trim().split('=')));
+  const manifiesto = `id:${String(dataId).toLowerCase()};` +
+    (requestId ? `request-id:${requestId};` : '') + `ts:${partes.ts};`;
+  const esperada = crypto.createHmac('sha256', secreto).update(manifiesto).digest();
+  const recibida = Buffer.from(partes.v1 || '', 'hex');
+  return recibida.length === esperada.length && crypto.timingSafeEqual(recibida, esperada);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // CU-021 / CU-022 — Webhook de MercadoPago
 // Recibe la notificación IPN/webhook de MP, consulta el estado real del pago
 // via la API de MP y actualiza nuestra tabla `pagos`.
@@ -204,10 +222,13 @@ async function procesarWebhookMP(body) {
   const mpPaymentId = String(data.id);
 
   // Consultar el pago real en la API de MP para validar el estado
-  const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${mpPaymentId}`, {
+  const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(mpPaymentId)}`, {
     headers: { 'Authorization': `Bearer ${MP_ACCESS_TOKEN}` },
   });
 
+  if (mpRes.status === 404) {
+    return { procesado: false, motivo: 'el pago no existe en MP (ej. simulación del panel)' };
+  }
   if (!mpRes.ok) {
     const err = new Error(`No se pudo consultar el pago ${mpPaymentId} en MP`);
     err.status = 502;
@@ -225,48 +246,62 @@ async function procesarWebhookMP(body) {
 
   // Mapear estado de MP a estado interno
   const estadoInterno = status === 'approved' ? 'aprobado'
-                      : status === 'rejected'  ? 'rechazado'
+                      : status === 'rejected' || status === 'cancelled' ? 'rechazado'
+                      : status === 'refunded' || status === 'charged_back' ? 'devuelto'
                       : 'en_proceso';
 
+  let pedido;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    // Actualizar o insertar el pago con los datos de MP
-    await client.query(
-      `INSERT INTO pagos (pedido_id, metodo, estado, monto, mp_payment_id, mp_status, mp_status_detail, creado_en, actualizado_en)
-       VALUES ($1, 'mercadopago', $2, $3, $4, $5, $6, NOW(), NOW())
-       ON CONFLICT (mp_payment_id) DO UPDATE
-         SET estado = $2, mp_status = $5, mp_status_detail = $6, actualizado_en = NOW()`,
-      [pedidoId, estadoInterno, mpPago.transaction_amount, mpPaymentId, status, status_detail]
-    ).catch(async () => {
-      // Si no hay UNIQUE en mp_payment_id, hacemos UPDATE
-      await client.query(
-        `UPDATE pagos SET estado = $1, mp_payment_id = $2, mp_status = $3, mp_status_detail = $4, actualizado_en = NOW()
-         WHERE pedido_id = $5 AND metodo = 'mercadopago' AND estado = 'pendiente'`,
-        [estadoInterno, mpPaymentId, status, status_detail, pedidoId]
-      );
-    });
+    // MP puede mandar el mismo aviso varias veces a la vez: el bloqueo los pone en fila
+    const pedidoRes = await client.query(
+      `SELECT estado, total FROM pedidos WHERE id = $1 FOR UPDATE`, [pedidoId]
+    );
+    pedido = pedidoRes.rows[0];
+    if (!pedido) {
+      await client.query('ROLLBACK');
+      return { procesado: false, motivo: `el pedido ${pedidoId} no existe` };
+    }
 
-    // Si aprobado → confirmar el pedido
-    if (estadoInterno === 'aprobado') {
-      const pedidoRes = await client.query(
-        `SELECT estado FROM pedidos WHERE id = $1`, [pedidoId]
+    // Completar el registro creado al iniciar el pago; si no hay ninguno libre, crear otro
+    const datos = [pedidoId, estadoInterno, mpPago.transaction_amount, mpPaymentId, status, status_detail];
+    const actualizado = await client.query(
+      `UPDATE pagos
+       SET estado = $2, monto = $3, mp_payment_id = $4, mp_status = $5, mp_status_detail = $6, actualizado_en = NOW()
+       WHERE id = (
+         SELECT id FROM pagos
+         WHERE pedido_id = $1 AND metodo = 'mercadopago' AND (mp_payment_id = $4 OR mp_payment_id IS NULL)
+         ORDER BY mp_payment_id NULLS LAST, id DESC LIMIT 1
+       )`, datos
+    );
+    if (actualizado.rowCount === 0) {
+      await client.query(
+        `INSERT INTO pagos (pedido_id, metodo, estado, monto, mp_payment_id, mp_status, mp_status_detail)
+         VALUES ($1, 'mercadopago', $2, $3, $4, $5, $6)`, datos
       );
-      if (pedidoRes.rows[0]?.estado === 'pendiente') {
-        // cross-module: usar actualizarEstadoPedido para respetar el diagrama de estados
-        await actualizarEstadoPedido(pedidoId, 'confirmado', null);
-      }
     }
 
     await client.query('COMMIT');
-    return { procesado: true, pedidoId, estadoInterno };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
   } finally {
     client.release();
   }
+
+  // Confirmar el pedido solo si se pagó el total. Va después del COMMIT porque usa otra
+  // conexión; si falla, MP reintenta el aviso y se completa.
+  if (estadoInterno === 'aprobado' && pedido.estado === 'pendiente') {
+    if (mpPago.currency_id !== 'ARS' || Number(mpPago.transaction_amount) < Number(pedido.total)) {
+      console.error(`[CU-021][webhook] Pedido ${pedidoId}: se pagó ${mpPago.transaction_amount} ${mpPago.currency_id} de ${pedido.total} ARS, no se confirma`);
+      return { procesado: true, pedidoId, estadoInterno, motivo: 'el monto no cubre el pedido' };
+    }
+    // cross-module: usar actualizarEstadoPedido para respetar el diagrama de estados
+    await actualizarEstadoPedido(pedidoId, 'confirmado', null);
+  }
+  return { procesado: true, pedidoId, estadoInterno };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -411,6 +446,7 @@ module.exports = {
   registrarPagoManual,
   crearPreferenciaMercadoPago,
   procesarWebhookMP,
+  firmaWebhookValida,
   validarPago,
   listarPagos,
   listarPagosPedido,

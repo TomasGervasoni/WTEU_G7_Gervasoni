@@ -10,6 +10,7 @@ const {
   registrarPagoManual,
   crearPreferenciaMercadoPago,
   procesarWebhookMP,
+  firmaWebhookValida,
   validarPago,
   listarPagos,
   listarPagosPedido,
@@ -67,14 +68,19 @@ async function crearPreferencia(req, res, next) {
 // ─────────────────────────────────────────────────────────────────────────────
 async function webhook(req, res, next) {
   try {
-    // MP espera respuesta rápida (200) independientemente de lo que hagamos
-    const resultado = await procesarWebhookMP(req.body);
+    const type   = req.query.type || req.body?.type;
+    const dataId = req.query['data.id'] || req.body?.data?.id;
+    if (!firmaWebhookValida({ firma: req.get('x-signature'), requestId: req.get('x-request-id'), dataId })) {
+      console.error('[CU-021][webhook] Firma inválida, se rechaza. data.id:', dataId);
+      return res.status(401).json({ ok: false, mensaje: 'Firma inválida' });
+    }
+    const resultado = await procesarWebhookMP({ type, data: { id: dataId } });
     console.log('[CU-021][webhook]', resultado);
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('[CU-021][webhook] Error:', err.message);
-    // Devolver 200 de todas formas para que MP no reintente indefinidamente
-    return res.status(200).json({ ok: false, mensaje: err.message });
+    // Con un error MP reintenta más tarde; con 200 se perdería el pago
+    return res.status(500).json({ ok: false, mensaje: 'No se pudo procesar el aviso' });
   }
 }
 
