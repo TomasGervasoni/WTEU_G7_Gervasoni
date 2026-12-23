@@ -342,6 +342,7 @@ async function procesarWebhookMP(body) {
     }
     // cross-module: usar actualizarEstadoPedido para respetar el diagrama de estados
     await actualizarEstadoPedido(pedidoId, 'confirmado', null);
+    return { procesado: true, pedidoId, estadoInterno, confirmado: true };
   }
   return { procesado: true, pedidoId, estadoInterno };
 }

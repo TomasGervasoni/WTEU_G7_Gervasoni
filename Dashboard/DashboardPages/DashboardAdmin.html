@@ -125,10 +125,15 @@
             <!-- Header & Actions -->
             <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <h1 class="font-display-lg text-headline-lg-mobile md:text-display-lg text-primary">Dashboard de Gestión</h1>
+                <div class="flex flex-wrap gap-3">
+                <button type="button" id="btnAvisos" hidden aria-pressed="false" class="border border-outline-variant text-primary rounded px-6 py-2.5 font-label-sm text-label-sm uppercase tracking-wider aria-pressed:bg-secondary aria-pressed:border-secondary aria-pressed:text-on-secondary disabled:opacity-50">
+                    <span translate="no" class="material-symbols-outlined text-[18px] align-middle mr-1" aria-hidden="true">notifications</span><span data-texto>Avisarme cuando entre plata</span>
+                </button>
                 <button id="btnExportarExcel" class="bg-primary text-on-primary hover:bg-primary/90 transition-all rounded px-6 py-2.5 flex items-center gap-2 font-label-sm text-label-sm uppercase tracking-wider">
                     <span translate="no" class="material-symbols-outlined text-[18px]">download</span>
                     Exportar reportes a Excel
                 </button>
+                </div>
             </header>
 
             <!-- Metric Cards Row -->
@@ -254,5 +259,6 @@
 <script src="../../config/config.js"></script>
 <script src="/Dashboard/DashboardComponents/DashboardMenu.js"></script>
 <script src="../../Seguridad/SeguridadPages/SeguridadLogin.js"></script>
+<script src="/Dashboard/DashboardComponents/DashboardAvisos.js"></script>
 <script src="DashboardAdmin.js"></script>
 </body></html>

@@ -31,6 +31,12 @@ router.post(
   adapters.registrarVenta
 );
 
+// CU-023 — Avisos de cobros en el dispositivo del administrador
+router.get('/admin/avisos', requireAuth, requireRole('administrador'), adapters.claveAvisos);
+router.post('/admin/avisos', requireAuth, requireRole('administrador'), adapters.activarAvisos);
+router.delete('/admin/avisos', requireAuth, requireRole('administrador'), adapters.desactivarAvisos);
+router.get('/admin/avisos/ultimo-cobro', requireAuth, requireRole('administrador'), adapters.ultimoCobro);
+
 // CU-022 — Validar pago MP manualmente
 router.put(
   '/admin/:pagoId/validar',
