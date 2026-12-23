@@ -106,6 +106,7 @@ async function modificarCliente(id, { nombre, email, whatsapp, direccion, codigo
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK');
+    if (e.code === '23505') throw Object.assign(new Error('Ese email ya lo usa otra cuenta'), { status: 409 });
     throw e;
   } finally {
     client.release();
