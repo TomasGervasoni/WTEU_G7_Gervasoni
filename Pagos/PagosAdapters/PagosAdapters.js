@@ -16,6 +16,7 @@ const {
   listarPagos,
   listarPagosPedido,
 } = require('../PagosServices/PagosServices');
+const avisos = require('../PagosServices/PagosAvisosService');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/v1/pagos/admin/manual — CU-020 (admin)
@@ -37,6 +38,7 @@ async function registrarManual(req, res, next) {
       adminId:        req.usuario.id,
     });
 
+    await avisos.avisarCobro();
     return res.status(201).json({ ok: true, pago });
   } catch (err) {
     next(err);
@@ -77,6 +79,7 @@ async function webhook(req, res, next) {
     }
     const resultado = await procesarWebhookMP({ type, data: { id: dataId } });
     console.log('[CU-021][webhook]', resultado);
+    if (resultado.confirmado) await avisos.avisarCobro();
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('[CU-021][webhook] Error:', err.message);
@@ -96,7 +99,9 @@ async function retornoMP(req, res) {
   // el monto y el pedido salen de consultar el pago en la API de MP.
   if (/^\d+$/.test(payment_id)) {
     try {
-      console.log('[CU-021][retorno]', await procesarWebhookMP({ type: 'payment', data: { id: payment_id } }));
+      const resultado = await procesarWebhookMP({ type: 'payment', data: { id: payment_id } });
+      console.log('[CU-021][retorno]', resultado);
+      if (resultado.confirmado) await avisos.avisarCobro();
     } catch (err) {
       console.error('[CU-021][retorno] Error:', err.message);
     }
@@ -123,6 +128,7 @@ async function validar(req, res, next) {
     }
 
     const pago = await validarPago(pagoId, estado, req.usuario.id);
+    if (estado === 'aprobado') await avisos.avisarCobro();
     return res.status(200).json({ ok: true, pago });
   } catch (err) {
     next(err);
@@ -174,13 +180,45 @@ async function registrarVenta(req, res, next) {
       return res.status(400).json({ ok: false, mensaje: 'datosCliente e items son obligatorios' });
     }
     const venta = await registrarVentaManual({ adminId: req.usuario.id, datosCliente, items, metodo, estado, preparacion });
+    if (estado === 'confirmado') await avisos.avisarCobro();
     return res.status(201).json({ ok: true, ...venta });
   } catch (err) {
     next(err);
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// /api/v1/pagos/admin/avisos — CU-023 (admin) — Avisos de cobros en el dispositivo
+// ─────────────────────────────────────────────────────────────────────────────
+function claveAvisos(_req, res) {
+  return res.status(200).json({ ok: true, clave: avisos.clavePublica() });
+}
+
+async function activarAvisos(req, res, next) {
+  try {
+    await avisos.suscribir(req.usuario.id, req.body.endpoint);
+    return res.status(201).json({ ok: true });
+  } catch (err) { next(err); }
+}
+
+async function desactivarAvisos(req, res, next) {
+  try {
+    await avisos.desuscribir(req.body.endpoint);
+    return res.status(200).json({ ok: true });
+  } catch (err) { next(err); }
+}
+
+async function ultimoCobro(_req, res, next) {
+  try {
+    return res.status(200).json({ ok: true, cobro: await avisos.ultimoCobro() });
+  } catch (err) { next(err); }
+}
+
 module.exports = {
+  claveAvisos,
+  activarAvisos,
+  desactivarAvisos,
+  ultimoCobro,
   registrarManual,
   registrarVenta,
   crearPreferencia,
