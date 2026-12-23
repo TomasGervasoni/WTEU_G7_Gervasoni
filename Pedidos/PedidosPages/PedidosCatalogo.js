@@ -23,7 +23,7 @@
 
   function saveCarrito(items) {
     localStorage.setItem(CARRITO_KEY, JSON.stringify(items));
-    actualizarBadge();
+    window.actualizarBadgeCarrito();
   }
 
   function agregarAlCarrito(item) {
@@ -38,18 +38,6 @@
       carrito.push({ ...item, cantidad: 1 });
     }
     saveCarrito(carrito);
-  }
-
-  function actualizarBadge() {
-    const total = getCarrito().reduce((s, i) => s + i.cantidad, 0);
-    const badge = document.querySelector('[data-badge]') ||
-      document.querySelector('.shopping_bag')?.closest('a')?.querySelector('span.bg-');
-    if (badge) badge.textContent = total > 0 ? total : '';
-    // actualizar el span del ícono de carrito (estructura Stitch)
-    const badgeSpans = document.querySelectorAll('.absolute.rounded-full');
-    badgeSpans.forEach(el => {
-      if (el.textContent.match(/^\d+$/)) el.textContent = total > 0 ? total : '0';
-    });
   }
 
   // ── Referencias al DOM ────────────────────────────────────────────────────
@@ -201,7 +189,6 @@
   }
 
   // ── Carga inicial ─────────────────────────────────────────────────────────
-  actualizarBadge();
   pullFromServer();
   cargarCatalogo();
 })();

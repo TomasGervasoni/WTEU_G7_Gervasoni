@@ -167,28 +167,7 @@
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen flex flex-col">
 <!-- TopNavBar -->
-<nav class="fixed top-0 left-0 w-full z-50 bg-primary dark:bg-primary-container">
-<div class="max-w-7xl mx-auto w-full flex justify-between items-center px-margin-mobile md:px-margin-desktop h-16">
-<div class="flex items-center gap-gutter">
-<a class="text-headline-md font-headline-md font-extrabold tracking-tighter text-on-primary dark:text-on-primary-container" href="PedidosCatalogo.html">TOWN ESTILO URBANO</a>
-</div>
-<div class="hidden md:flex gap-gutter items-center">
-<a class="text-on-primary dark:text-on-primary-container border-b-2 border-secondary-fixed pb-1 text-label-sm font-label-sm uppercase" href="PedidosCatalogo.html">Catálogo</a>
-</div>
-<div class="flex items-center gap-base">
-<button class="p-2 text-on-primary dark:text-on-primary-container hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200" onclick="window.location.href='PedidosMisPedidos.html'" title="Mis Pedidos">
-<span translate="no" class="material-symbols-outlined" data-icon="receipt_long" style="font-variation-settings: 'FILL' 0;">receipt_long</span>
-</button>
-<button class="p-2 text-on-primary dark:text-on-primary-container hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200" onclick="window.location.href='../../Seguridad/SeguridadPages/SeguridadLogin.html'" title="Ingresar">
-<span translate="no" class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 0;">person</span>
-</button>
-<button class="p-2 text-on-primary dark:text-on-primary-container hover:opacity-100 hover:text-secondary-fixed transition-colors duration-200 relative" onclick="window.location.href='PedidosCarrito.html'" title="Carrito">
-<span translate="no" class="material-symbols-outlined" data-icon="shopping_bag" style="font-variation-settings: 'FILL' 0;">shopping_bag</span>
-<span class="absolute top-1 right-1 bg-secondary-fixed text-on-secondary-fixed text-[10px] font-bold px-1 rounded-full" id="cartBadge"></span>
-</button>
-</div>
-</div>
-</nav>
+<script src="/Pedidos/PedidosComponents/PedidosHeader.js"></script>
 <!-- Main Content Layout -->
 <div class="pt-16 min-h-screen max-w-7xl mx-auto w-full flex flex-col lg:flex-row">
 <!-- Filtros (CU-011): las opciones las completa PedidosCatalogo.js con los productos cargados -->

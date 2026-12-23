@@ -114,22 +114,7 @@
 </head>
 <body class="flex flex-col min-h-screen">
 <!-- TopNavBar -->
-<header class="bg-primary-container fixed top-0 left-0 w-full z-50 shadow-sm">
-<div class="max-w-7xl mx-auto w-full flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20">
-<div class="flex items-center">
-<span class="font-headline-lg text-headline-lg tracking-tighter text-on-primary uppercase">TOWN ESTILO URBANO</span>
-</div>
-<!-- Links de categoría removidos -->
-<div class="flex items-center gap-6">
-<button class="text-on-primary hover:opacity-80 transition-opacity duration-200" onclick="window.location.href='../../Pedidos/PedidosPages/PedidosCarrito.html'">
-<span translate="no" class="material-symbols-outlined">shopping_bag</span>
-</button>
-<button class="text-on-primary border-b-2 border-secondary-fixed-dim pb-1 active:scale-95 transition-transform" onclick="window.location.href='SeguridadLogin.html'">
-<span translate="no" class="material-symbols-outlined">person</span>
-</button>
-</div>
-</div>
-</header>
+<script src="/Pedidos/PedidosComponents/PedidosHeader.js"></script>
 <!-- Main Content Canvas -->
 <main class="flex-grow flex items-center justify-center pt-24 pb-12 px-margin-mobile">
 <div class="w-full max-w-[440px] bg-surface-container-lowest border border-outline-variant shadow-[0px_4px_20px_rgba(15,20,32,0.08)] rounded-none p-10">
@@ -157,8 +142,8 @@
 <button class="w-full h-14 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-[0.1em] hover:opacity-90 active:scale-[0.98] transition-all duration-200 mt-4" type="submit">
                     Ingresar
                 </button>
-<!-- Error Message Container (Visible for demo) -->
-<div class="flex items-center gap-2 p-3 bg-error-container text-on-error-container border border-error/20 rounded-none animate-in fade-in slide-in-from-top-1 duration-300" id="errorMessage">
+<!-- Error: lo muestra SeguridadLogin.js -->
+<div class="flex items-center gap-2 p-3 bg-error-container text-on-error-container border border-error/20 rounded-none animate-in fade-in slide-in-from-top-1 duration-300" id="errorMessage" style="display: none">
 <span translate="no" class="material-symbols-outlined text-[18px]">error</span>
 <span class="font-body-md text-sm">Usuario o contraseña incorrectos</span>
 </div>

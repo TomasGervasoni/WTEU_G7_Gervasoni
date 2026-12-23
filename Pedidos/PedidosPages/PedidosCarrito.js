@@ -22,6 +22,7 @@
 
   function saveCarrito(items) {
     localStorage.setItem(CARRITO_KEY, JSON.stringify(items));
+    window.actualizarBadgeCarrito();
     renderizarCarrito();
   }
 

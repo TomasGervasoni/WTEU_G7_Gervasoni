@@ -114,23 +114,7 @@
 </head>
 <body class="bg-background text-on-surface">
 <!-- TopNavBar -->
-<header class="bg-primary fixed top-0 w-full z-50 h-16 shadow-sm">
-<div class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop max-w-7xl mx-auto h-full text-on-primary">
-<a href="../../Pedidos/PedidosPages/PedidosCatalogo.html" class="font-headline-md text-headline-md font-bold tracking-tighter text-on-primary">TOWN ESTILO URBANO</a>
-<!-- Nav links removidos -->
-<div class="flex gap-4 items-center">
-<button class="hover:opacity-80 transition-opacity active:scale-95 duration-150" onclick="window.location.href='../../Pedidos/PedidosPages/PedidosCarrito.html'">
-<span translate="no" class="material-symbols-outlined">shopping_bag</span>
-</button>
-<button class="hover:opacity-80 transition-opacity active:scale-95 duration-150" onclick="window.location.href='../../Pedidos/PedidosPages/PedidosMisPedidos.html'" title="Mis Pedidos">
-<span translate="no" class="material-symbols-outlined">receipt_long</span>
-</button>
-<button class="hover:opacity-80 transition-opacity active:scale-95 duration-150" onclick="window.location.href='../../Seguridad/SeguridadPages/SeguridadLogin.html'">
-<span translate="no" class="material-symbols-outlined">person</span>
-</button>
-</div>
-</div>
-</header>
+<script src="/Pedidos/PedidosComponents/PedidosHeader.js"></script>
 <main class="pt-24 pb-section-gap px-margin-mobile md:px-margin-desktop max-w-7xl mx-auto w-full">
 <!-- Breadcrumb / Back Navigation -->
 <nav class="mb-8 flex items-center gap-2 text-on-surface-variant">
@@ -140,15 +124,15 @@
 <!-- Order Header Section -->
 <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 border-l-4 border-primary pl-6">
 <div>
-<h2 class="font-headline-lg text-headline-lg mb-2">Pedido #00123</h2>
+<h2 class="font-headline-lg text-headline-lg mb-2"></h2>
 <div class="flex items-center gap-3">
-<span class="bg-secondary-container text-on-secondary-container px-3 py-1 font-label-sm text-label-sm uppercase rounded-sm">PREPARACIÓN</span>
-<span class="text-on-surface-variant font-label-sm text-label-sm uppercase">Realizado el 24 de Octubre, 2024</span>
+<span class="bg-secondary-container text-on-secondary-container px-3 py-1 font-label-sm text-label-sm uppercase rounded-sm" id="pedidoEstado"></span>
+<span class="text-on-surface-variant font-label-sm text-label-sm uppercase" id="pedidoFecha"></span>
 </div>
 </div>
 <div class="text-right hidden md:block">
 <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Total del pedido</p>
-<p class="font-headline-md text-headline-md">$219.00</p>
+<p class="font-headline-md text-headline-md" data-total></p>
 </div>
 </div>
 <!-- Main Content Grid -->
@@ -158,59 +142,15 @@
 <!-- Items List Card -->
 <div class="bg-surface-container-lowest border border-outline-variant p-8 shadow-[0_4px_20px_rgba(15,20,32,0.05)]">
 <h3 class="font-label-sm text-label-sm uppercase mb-6 text-on-surface-variant border-b border-outline-variant pb-4">Artículos del pedido</h3>
-<div class="space-y-8">
-<!-- Item 1 -->
-<div class="flex gap-6 items-start">
-<div class="w-24 h-32 bg-surface-container flex-shrink-0">
-<img class="w-full h-full object-cover" data-alt="A minimalist studio photography of a premium black architectural hoodie with structured seams and a refined urban aesthetic. The garment is presented against a clean light-gray background with soft shadows, highlighting its high-quality fabric texture and modern tailoring in a minimalist light-mode style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBWZTladmMi-tL-OfLcPeQOkgUeDwPIUwb6EsGFW7PwtRzlBsCSD79UE3dJEHw6vTuEHqKEGdxdHICjzw7TapO0EZZyQSZiKhsN4IVjO8HT6qmfieYtIfk8WVo-pfjDO_WMWAuKhyD7Co5gDNElse0IhVCMObiSSmTiO7PGIN8__qDEqro4DuEuTUS5IZsJreV7Lt94ldPfNjzGO_LCeTfuRSBzmDkop9IuZWQZetsYtiotMJ3fHZo"/>
+<div class="space-y-8" id="pedidoItems"></div>
 </div>
-<div class="flex-grow flex flex-col md:flex-row md:justify-between md:items-start gap-2">
+<!-- Entrega -->
 <div>
-<h4 class="font-body-lg text-body-lg font-semibold text-primary">Hoodie Metro Architecture</h4>
-<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">TALLE: M | COLOR: NOIR</p>
-<p class="font-body-md text-body-md mt-2">1 unidad</p>
-</div>
-<div class="font-label-sm text-label-sm font-bold text-primary">$124.00</div>
-</div>
-</div>
-<!-- Item 2 -->
-<div class="flex gap-6 items-start">
-<div class="w-24 h-32 bg-surface-container flex-shrink-0">
-<img class="w-full h-full object-cover" data-alt="A high-end product shot of professional cargo pants featuring a technical grid pattern and multiple structured pockets. The design is sleek and modern, emphasizing an urban streetwear aesthetic. The image is bright and crisp, shot in a high-contrast minimalist studio environment with neutral tones and soft directional lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpLVdAMTbztSIufvNNwXfNnBq4ZV1-5dIjk75Yy2GANS9KCR4D4CGIVZd2_t0i70hg2NEXYM0yiX97A6-SnpbZmlJbC-Y7fcx2vb8pVZV-phHM9o1qLMBHDTdcPjrEDhWMH8pL90ohzayd2wwWzg0zQ78z0DGTfN0bROvH6Pr03_fQsuoR2ei63gKgHftSLriwWU5vAReP0sRThjoQiKkExsrTyFx8kn0WZ8mfYIKuX5Wtk0BK1Dg"/>
-</div>
-<div class="flex-grow flex flex-col md:flex-row md:justify-between md:items-start gap-2">
-<div>
-<h4 class="font-body-lg text-body-lg font-semibold text-primary">Cargo Grid System</h4>
-<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">TALLE: 32 | COLOR: GRAPHITE</p>
-<p class="font-body-md text-body-md mt-2">1 unidad</p>
-</div>
-<div class="font-label-sm text-label-sm font-bold text-primary">$95.00</div>
-</div>
-</div>
-</div>
-</div>
-<!-- Shipping & Payment Bento -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
 <!-- Delivery Card -->
 <div class="bg-surface-container-lowest border border-outline-variant p-8 shadow-[0_4px_20px_rgba(15,20,32,0.05)]">
 <span translate="no" class="material-symbols-outlined text-primary mb-4">location_on</span>
 <h3 class="font-label-sm text-label-sm uppercase mb-3 text-on-surface-variant">Dirección de entrega</h3>
-<p class="font-body-md text-body-md text-on-surface font-medium leading-relaxed">
-                            Av. del Libertador 4400, 12B<br/>
-                            C1425 CABA, Argentina
-                        </p>
-</div>
-<!-- Payment Card -->
-<div class="bg-surface-container-lowest border border-outline-variant p-8 shadow-[0_4px_20px_rgba(15,20,32,0.05)]">
-<span translate="no" class="material-symbols-outlined text-primary mb-4">payments</span>
-<h3 class="font-label-sm text-label-sm uppercase mb-3 text-on-surface-variant">Método de pago</h3>
-<div class="flex items-center gap-3">
-<div class="w-8 h-8 bg-surface-container rounded-sm flex items-center justify-center">
-<span translate="no" class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
-</div>
-<p class="font-body-md text-body-md text-on-surface font-medium">Mercado Pago</p>
-</div>
-<p class="font-label-sm text-label-sm text-on-surface-variant mt-2 uppercase">Transacción: #MP-992011</p>
+<p class="font-body-md text-body-md text-on-surface font-medium leading-relaxed" id="pedidoDireccion"></p>
 </div>
 </div>
 </div>
@@ -221,15 +161,15 @@
 <div class="space-y-4 mb-8">
 <div class="flex justify-between font-body-md">
 <span class="opacity-70">Subtotal</span>
-<span>$219.00</span>
+<span data-total></span>
 </div>
 <div class="flex justify-between font-body-md">
 <span class="opacity-70">Envío</span>
-<span class="text-secondary-fixed-dim uppercase font-bold">Gratis</span>
+<span>A convenir</span>
 </div>
 <div class="pt-4 border-t border-on-primary/20 flex justify-between items-end">
 <span class="font-label-sm uppercase">Total</span>
-<span class="font-headline-md">$219.00</span>
+<span class="font-headline-md" data-total></span>
 </div>
 </div>
 <button class="w-full py-4 border border-on-primary/30 font-label-sm text-label-sm uppercase tracking-widest hover:bg-on-primary hover:text-primary transition-all active:scale-95 duration-150" onclick="document.getElementById('cancelModal').classList.remove('hidden')">

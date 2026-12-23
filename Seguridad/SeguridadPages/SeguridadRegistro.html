@@ -101,17 +101,7 @@
 </head>
 <body class="bg-surface text-on-surface font-body-md selection:bg-secondary-container">
 <!-- TopNavBar -->
-<nav class="bg-primary-container fixed top-0 left-0 w-full z-50 shadow-sm">
-<div class="max-w-7xl mx-auto w-full flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20">
-<div class="flex items-center">
-<span class="font-headline-lg text-headline-lg tracking-tighter text-on-primary uppercase">TOWN ESTILO URBANO</span>
-</div>
-<div class="flex items-center gap-6 text-on-primary">
-<span translate="no" class="material-symbols-outlined cursor-pointer hover:opacity-80 transition-opacity" data-icon="shopping_bag">shopping_bag</span>
-<span translate="no" class="material-symbols-outlined cursor-pointer hover:opacity-80 transition-opacity" data-icon="person">person</span>
-</div>
-</div>
-</nav>
+<script src="/Pedidos/PedidosComponents/PedidosHeader.js"></script>
 <!-- Main Content Canvas -->
 <main class="min-h-screen pt-32 pb-20 flex items-center justify-center bg-surface px-margin-mobile">
 <!-- Registration Card Container -->
@@ -146,7 +136,7 @@
                     Crear cuenta
                 </button>
 <!-- Error Message Container -->
-<div class="mt-4 p-3 bg-error-container/20 border-l-4 border-error flex items-center gap-3">
+<div class="mt-4 p-3 bg-error-container/20 border-l-4 border-error flex items-center gap-3" style="display: none">
 <span translate="no" class="material-symbols-outlined text-error text-sm" data-icon="error">error</span>
 <p class="font-label-sm text-label-sm text-on-error-container">El usuario o email ya existe</p>
 </div>
