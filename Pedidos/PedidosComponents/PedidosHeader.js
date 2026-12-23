@@ -47,6 +47,8 @@
   document.addEventListener('DOMContentLoaded', async () => {
     const resp = await fetch(`${window.API_URL}/api/v1/seguridad/me`, { credentials: 'include' }).catch(() => null);
     if (!resp?.ok) return;
+    window.usarCarritoDe((await resp.json()).usuario.id); // sesiones abiertas antes de guardar el dueño
+    window.actualizarBadgeCarrito();
     document.getElementById('headerIngresar').style.display = 'none';
     document.getElementById('headerSalir').hidden = false;
   });
