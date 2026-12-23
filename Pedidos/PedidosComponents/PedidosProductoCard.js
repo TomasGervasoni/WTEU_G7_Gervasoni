@@ -5,6 +5,14 @@
 // NO hace fetch ni accede al DOM directamente — solo genera HTML string.
 // =============================================================================
 
+// Productos a consultar (precio 0, ej. Uniforme corporativo): se muestra un rango
+// y se cotizan por WhatsApp en lugar de ir al carrito.
+// shortcut: un solo rango para todos, pasar a columnas en productos si alguno necesita otro
+const RANGO_CONSULTA = '$29.000 a $60.000';
+const esConsulta = producto => Number(producto.precio) === 0;
+const linkWhatsapp = producto =>
+  `https://wa.me/5493521410753?text=${encodeURIComponent(`Hola, quiero consultar por: ${producto.nombre}`)}`;
+
 /**
  * Genera el HTML de una tarjeta de producto para el catálogo público.
  * @param {Object} producto  - Fila devuelta por PedidosServices.listarProductos()
@@ -32,7 +40,14 @@ function tarjetaProductoCatalogo(producto, escHtml) {
           <span class="text-white font-label-sm text-label-sm uppercase tracking-widest">Sin stock</span>
         </div>` : ''}
       </a>
-      <button
+      ${esConsulta(producto) ? `<a href="${linkWhatsapp(producto)}" target="_blank" rel="noopener"
+        class="absolute bottom-4 left-4 right-4 bg-primary text-on-primary
+               py-2 rounded font-label-sm text-label-sm uppercase tracking-wider
+               lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100 transition-opacity
+               flex items-center justify-center gap-2">
+        <span translate="no" class="material-symbols-outlined text-[18px]">chat</span>
+        WhatsApp
+      </a>` : `<button
         class="btn-agregar-carrito absolute bottom-4 left-4 right-4 bg-primary text-on-primary
                py-2 rounded font-label-sm text-label-sm uppercase tracking-wider
                lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100 transition-opacity
@@ -44,7 +59,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
       >
         <span translate="no" class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
         ${hayStock ? 'Agregar' : 'Sin stock'}
-      </button>
+      </button>`}
     </div>
     <div class="flex flex-col gap-1 px-1">
       <a href="/Pedidos/PedidosPages/PedidosDetalleProducto.html?id=${producto.id}"
@@ -54,7 +69,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
       ${producto.categoria
         ? `<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">${escHtml(producto.categoria)}</span>`
         : ''}
-      <span class="font-headline-md text-headline-md text-primary mt-1">$${Number(producto.precio).toFixed(2)}</span>
+      <span class="font-headline-md text-headline-md text-primary mt-1">${esConsulta(producto) ? RANGO_CONSULTA : `$${Number(producto.precio).toFixed(2)}`}</span>
     </div>
   </article>`;
 }

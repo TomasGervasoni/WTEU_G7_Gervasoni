@@ -315,13 +315,29 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
     throw err;
   }
 
-  const total = items.reduce(
-    (s, i) => s + (Number(i.precio_unitario) * Number(i.cantidad)), 0
-  );
-
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+
+    // El precio sale siempre de la base: el que manda el navegador se puede alterar
+    const lineas = [];
+    for (const item of items) {
+      const prodRes = await client.query(
+        'SELECT id, nombre, precio, activo FROM productos WHERE id = $1',
+        [item.producto_id]
+      );
+      const prod = prodRes.rows[0];
+      const precio = Number(prod?.precio);
+      const cantidad = Number(item.cantidad);
+      if (!prod?.activo || !(precio > 0)) {
+        throw Object.assign(new Error(`Producto "${item.nombre_producto || item.producto_id}" no disponible para compra online`), { status: 400 });
+      }
+      if (!Number.isInteger(cantidad) || cantidad < 1) {
+        throw Object.assign(new Error('La cantidad tiene que ser un número entero mayor a 0'), { status: 400 });
+      }
+      lineas.push({ item, prod, precio, cantidad });
+    }
+    const total = lineas.reduce((s, l) => s + l.precio * l.cantidad, 0);
 
     // Crear pedido en estado 'pendiente'
     const pedidoRes = await client.query(
@@ -337,20 +353,7 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
     // Insertar items desnormalizando datos del producto al momento de la compra
     // En este modelo de negocio (impresión DTF bajo demanda), no hay stock pre-fabricado.
     // Guardamos el color y talle que eligió el cliente como datos de personalización.
-    for (const item of items) {
-      // Verificar que el producto existe y está activo
-      const prodRes = await client.query(
-        'SELECT id, nombre, precio, activo FROM productos WHERE id = $1',
-        [item.producto_id]
-      );
-      if (prodRes.rows.length === 0 || !prodRes.rows[0].activo) {
-        throw Object.assign(new Error(`Producto "${item.nombre_producto || item.producto_id}" no disponible o inactivo`), { status: 400 });
-      }
-
-      const prod = prodRes.rows[0];
-      const precioUnitario = Number(item.precio_unitario || prod.precio);
-      const cantidad = Number(item.cantidad);
-
+    for (const { item, prod, precio, cantidad } of lineas) {
       await client.query(
         `INSERT INTO pedido_items
            (pedido_id, producto_id, nombre_producto, imagen_url, color, talle,
@@ -358,7 +361,7 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
         [pedidoId, prod.id, prod.nombre,
          item.imagen_url || null, item.color || null, item.talle || null,
-         precioUnitario, cantidad, precioUnitario * cantidad]
+         precio, cantidad, precio * cantidad]
       );
     }
 
