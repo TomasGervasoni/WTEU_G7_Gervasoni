@@ -96,6 +96,7 @@
               </div>
               <span class="font-body-md font-bold text-primary flex-shrink-0">$${Number(i.subtotal).toFixed(2)}</span>
             </div>`).join('')}
+            ${p.envio === null ? '' : `<p class="flex justify-between text-sm text-primary">Envío <strong>${Number(p.envio) ? `$${Number(p.envio).toFixed(2)}` : 'Bonificado'}</strong></p>`}
           </div>
         </details>
 

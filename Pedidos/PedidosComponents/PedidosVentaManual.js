@@ -3,7 +3,7 @@
 // =============================================================================
 // Pedidos/PedidosComponents/PedidosVentaManual.js
 // Ventana del panel para registrar un pedido hecho fuera de la tienda (ej. por
-// WhatsApp) y para editar cualquier pedido, con su seña y sus pagos (CU-032, CU-038).
+// WhatsApp) y para editar cualquier pedido, con su seña, sus pagos y el envío (CU-032, CU-038).
 // Necesita PedidosProductoCard.js cargado antes (esPersonalizado).
 // cross-module: lo guarda Pagos, junto con la seña y los pagos.
 // =============================================================================
@@ -11,6 +11,7 @@
 // Lo que hace falta para armar un pedido: mismas claves que PREPARACION en PedidosServices.js
 const PREPARACION = { ropa_base: 'Ropa base', dtf: 'DTF impreso', disenos: 'Diseños' };
 
+const cobradoDe = pedido => pedido.cobros.reduce((s, c) => s + (c.pagado ? Number(c.monto) : 0), 0);
 const pesos = n => Number(n).toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
 
 /**
@@ -52,6 +53,17 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
           <span translate="no" class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Cargar el saldo
         </button>
       </fieldset>
+      <fieldset id="ventaEnvio" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-outline-variant rounded min-w-0">
+        <label class="${etiqueta} sm:col-span-2">Envío del pedido
+          <select data-campo="tipo" class="${campo} pr-8">
+            <option value="">Sin definir</option>
+            <option value="bonificado">Bonificado (sin cargo)</option>
+            <option value="pagar">A pagar por el cliente</option>
+          </select>
+        </label>
+        <label class="${etiqueta}">Importe del envío $ *<input data-campo="monto" type="number" min="0.01" max="9999999" step="0.01" class="${campo}"></label>
+        <label class="${etiqueta}">¿Ya lo pagó?<select data-campo="metodo" class="${campo} pr-8"></select></label>
+      </fieldset>
       <dl class="grid grid-cols-[1fr_auto] gap-y-1 text-sm text-on-surface-variant" aria-live="polite">
         <dt class="font-semibold text-primary text-lg">Total</dt><dd id="ventaTotal" class="text-right font-semibold text-primary text-lg"></dd>
         <dt>Cobrado</dt><dd id="ventaCobrado" class="text-right"></dd>
@@ -70,6 +82,7 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   const filas   = document.getElementById('ventaItems');
   const error   = document.getElementById('ventaError');
   const cobros  = document.getElementById('ventaCobros');
+  const envio   = document.getElementById('ventaEnvio');
   let productos = null;
   let editando  = null; // pedido que se está editando; null si es uno nuevo
 
@@ -86,22 +99,37 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   let sinCargar = 0; // lo que falta sumar en seña y pagos para llegar al total
   const pagosMP = () => (editando?.cobros || []).filter(c => c.metodo === 'mercadopago');
 
+  // null = sin definir, 0 = bonificado
+  const montoEnvio = () => ({ bonificado: 0, pagar: Number(de(envio, 'monto').value) })[de(envio, 'tipo').value] ?? null;
+  // Lo que se guarda como pago. El envío que ya vino incluido en otro pago no va aparte
+  const filasCobro = () => [...cobros.querySelectorAll('fieldset'),
+    ...(de(envio, 'tipo').value === 'pagar' && de(envio, 'metodo').value !== 'incluido' ? [envio] : [])];
+
+  // incluido: el envío no tiene un pago propio; cubierto: otro pago ya alcanzó para todo el pedido
+  const opcionesPago = (metodo, incluido, cubierto) => Object.entries({
+    '': 'No, falta pagar', transferencia: 'Sí, por transferencia', efectivo: 'Sí, en efectivo',
+    ...(metodo === 'otro' && { otro: 'Sí, por otro medio' }), ...(incluido && { incluido: 'Sí, junto con el pedido' }),
+  }).map(([v, t]) => `<option value="${v}" ${v === (cubierto ? 'incluido' : metodo || '') ? 'selected' : ''}>${t}</option>`).join('');
+
   // metodo: cómo pagó, o null si la seña está acordada pero todavía no la pagó
   function agregarCobro({ id = '', sena = false, monto = '', metodo = null } = {}) {
-    const opciones = { '': 'No, falta pagar', transferencia: 'Sí, por transferencia', efectivo: 'Sí, en efectivo', ...(metodo === 'otro' && { otro: 'Sí, por otro medio' }) };
     cobros.insertAdjacentHTML('beforeend', `
     <fieldset class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-outline-variant rounded min-w-0" data-id="${id}" data-sena="${sena ? 1 : ''}">
       <label class="${etiqueta}">${sena ? 'Seña' : 'Pago'} $<input data-campo="monto" type="number" min="0.01" step="0.01" value="${monto}" class="${campo}"></label>
       <label class="${etiqueta}">¿Ya lo pagó?<select data-campo="metodo" class="${campo} pr-8">
-        ${Object.entries(opciones).map(([v, t]) => `<option value="${v}" ${v === (metodo || '') ? 'selected' : ''}>${t}</option>`).join('')}
+        ${opcionesPago(metodo)}
       </select></label>
       ${sena ? '' : '<button type="button" data-quitar-cobro class="sm:col-span-2 justify-self-start py-1 text-sm text-error underline">Quitar pago</button>'}
     </fieldset>`);
   }
 
   function mostrarTotal() {
-    const total = [...filas.children].reduce((s, f) => s + Number(de(f, 'precio').value) * Number(de(f, 'cantidad').value), 0);
-    const pagos   = [...cobros.querySelectorAll('fieldset')].map(f => ({ monto: Number(de(f, 'monto').value), pagado: Boolean(de(f, 'metodo').value) }));
+    const envioAPagar = de(envio, 'tipo').value === 'pagar';
+    ['monto', 'metodo'].forEach(c => { de(envio, c).parentElement.hidden = !envioAPagar; });
+    de(envio, 'monto').required = envioAPagar;
+    const total = [...filas.children].reduce((s, f) => s + Number(de(f, 'precio').value) * Number(de(f, 'cantidad').value), 0)
+      + (montoEnvio() || 0);
+    const pagos   = filasCobro().map(f => ({ monto: Number(de(f, 'monto').value), pagado: Boolean(de(f, 'metodo').value) }));
     const cobrado = pagosMP().concat(pagos).reduce((s, c) => s + (c.pagado ? Number(c.monto) : 0), 0);
     const cargado = pagosMP().concat(pagos).reduce((s, c) => s + Number(c.monto), 0);
     const falta = Math.round((total - cobrado) * 100) / 100;
@@ -172,7 +200,7 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   });
   document.getElementById('ventaAgregar').addEventListener('click', agregarFila);
 
-  cobros.addEventListener('input', mostrarTotal);
+  [cobros, envio].forEach(c => c.addEventListener('input', mostrarTotal));
   cobros.addEventListener('click', e => {
     if (!e.target.closest('[data-quitar-cobro]')) return;
     e.target.closest('fieldset').remove();
@@ -201,7 +229,14 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
     } else {
       agregarFila();
     }
-    const manuales = (pedido?.cobros || []).filter(c => c.metodo !== 'mercadopago');
+    let manuales = (pedido?.cobros || []).filter(c => c.metodo !== 'mercadopago');
+    const conCargo   = Number(pedido?.envio) > 0;
+    const cobroEnvio = conCargo ? manuales.find(c => c.envio) : undefined;
+    manuales = manuales.filter(c => c !== cobroEnvio);
+    envio.dataset.id = cobroEnvio?.id || '';
+    de(envio, 'tipo').value  = conCargo ? 'pagar' : pedido?.envio == null ? '' : 'bonificado';
+    de(envio, 'monto').value = conCargo ? pedido.envio : '';
+    de(envio, 'metodo').innerHTML = opcionesPago(cobroEnvio?.pagado ? cobroEnvio.metodo : null, conCargo && !cobroEnvio, conCargo && !cobroEnvio && cobradoDe(pedido) >= Number(pedido.total));
     if (!manuales.some(c => c.sena) && !manuales.some(c => c.pagado) && !pagosMP().length) agregarCobro({ sena: true });
     manuales.forEach(c => agregarCobro({ ...c, metodo: c.pagado ? c.metodo : null }));
     mostrarTotal();
@@ -251,9 +286,11 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
         body:        JSON.stringify({
           datosCliente,
           preparacion,
-          cobros: [...cobros.querySelectorAll('fieldset')].filter(f => de(f, 'monto').value).map(f => ({
+          envio:  montoEnvio(),
+          cobros: filasCobro().filter(f => de(f, 'monto').value).map(f => ({
             id:     Number(f.dataset.id) || null,
             sena:   Boolean(f.dataset.sena),
+            envio:  f === envio,
             monto:  Number(de(f, 'monto').value),
             metodo: de(f, 'metodo').value || null,
           })),

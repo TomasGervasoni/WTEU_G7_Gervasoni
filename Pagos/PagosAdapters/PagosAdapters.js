@@ -198,8 +198,8 @@ async function registrarVenta(req, res, next) {
     if (!pedidoCompleto(req.body)) {
       return res.status(400).json({ ok: false, mensaje: 'datosCliente, items y cobros son obligatorios' });
     }
-    const { datosCliente, items, cobros, preparacion } = req.body;
-    const { cobroNuevo, ...venta } = await registrarVentaManual({ adminId: req.usuario.id, datosCliente, items, cobros, preparacion });
+    const { datosCliente, items, envio, cobros, preparacion } = req.body;
+    const { cobroNuevo, ...venta } = await registrarVentaManual({ adminId: req.usuario.id, datosCliente, items, envio, cobros, preparacion });
     if (cobroNuevo) await avisos.avisarCobro();
     return res.status(201).json({ ok: true, ...venta });
   } catch (err) {
@@ -213,8 +213,8 @@ async function editarVenta(req, res, next) {
     if (isNaN(pedidoId) || !pedidoCompleto(req.body)) {
       return res.status(400).json({ ok: false, mensaje: 'pedido, datosCliente, items y cobros son obligatorios' });
     }
-    const { datosCliente, items, cobros } = req.body;
-    const { cobroNuevo, ...pedido } = await modificarPedido({ pedidoId, datosCliente, items, cobros });
+    const { datosCliente, items, envio, cobros } = req.body;
+    const { cobroNuevo, ...pedido } = await modificarPedido({ pedidoId, datosCliente, items, envio, cobros });
     if (cobroNuevo) await avisos.avisarCobro();
     return res.status(200).json({ ok: true, ...pedido });
   } catch (err) {
