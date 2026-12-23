@@ -77,4 +77,7 @@ router.put('/admin/productos/:id', requireAuth, requireRole('administrador'), ad
 // CU-016 — Cambiar estado de pedido (admin)
 router.put('/admin/:id/estado', requireAuth, requireRole('administrador'), adapters.cambiarEstado);
 
+// CU-016 — Tildar lo que ya está listo de un pedido (admin)
+router.put('/admin/:id/preparacion', requireAuth, requireRole('administrador'), adapters.cambiarPreparacion);
+
 module.exports = router;

@@ -34,17 +34,29 @@ async function exigirPedidoImpago(pedidoId) {
 const METODOS_MANUALES = ['transferencia', 'efectivo', 'otro'];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-013 + CU-020 — Registrar una venta hecha fuera de la tienda (admin)
-// Crea el pedido y registra su cobro: queda "confirmado" y suma a las ventas.
-// Si fallara el cobro, el pedido queda "pendiente" y se confirma desde el listado.
+// CU-013 + CU-020 — Registrar un pedido hecho fuera de la tienda (admin)
+// Se puede cargar en cualquier estado. Sin cobrar queda "pendiente"; de "confirmado" en
+// adelante hace falta el pago, que se registra acá y suma a las ventas.
+// Si algo fallara después de crearlo, el pedido queda a la vista para seguirlo desde el listado.
 // ─────────────────────────────────────────────────────────────────────────────
-async function registrarVentaManual({ adminId, datosCliente, items, metodo }) {
-  if (!METODOS_MANUALES.includes(metodo)) {
-    throw Object.assign(new Error('Elegí cómo pagó el cliente'), { status: 400 });
+const ESTADOS_COBRADOS = ['confirmado', 'en_preparacion', 'enviado', 'entregado'];
+
+async function registrarVentaManual({ adminId, datosCliente, items, metodo, estado, preparacion }) {
+  const cobrado = ESTADOS_COBRADOS.includes(estado);
+  if (!cobrado && estado !== 'pendiente') {
+    throw Object.assign(new Error('Elegí el estado del pedido'), { status: 400 });
+  }
+  if (cobrado && !METODOS_MANUALES.includes(metodo)) {
+    throw Object.assign(new Error('Elegí cómo pagó el cliente. Si todavía no pagó, cargalo como Pendiente.'), { status: 400 });
   }
   // cross-module: el pedido lo crea Pedidos, a nombre del admin que lo carga
-  const { pedidoId, total } = await generarPedido({ usuarioId: adminId, datosCliente, items, ventaManual: true });
-  await registrarPagoManual({ pedidoId, metodo, adminId });
+  const { pedidoId, total } = await generarPedido({ usuarioId: adminId, datosCliente, items, ventaManual: true, preparacion });
+  if (cobrado) {
+    await registrarPagoManual({ pedidoId, metodo, adminId }); // lo deja en "confirmado"
+    for (const paso of ESTADOS_COBRADOS.slice(1, ESTADOS_COBRADOS.indexOf(estado) + 1)) {
+      await actualizarEstadoPedido(pedidoId, paso);
+    }
+  }
   return { pedidoId, total };
 }
 

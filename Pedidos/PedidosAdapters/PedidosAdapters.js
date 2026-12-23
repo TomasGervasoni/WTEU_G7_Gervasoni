@@ -20,6 +20,7 @@ const {
   obtenerPedidoPorId,
   listarPedidosAdmin,
   actualizarEstadoPedido,
+  actualizarPreparacion,
   TRANSICIONES_VALIDAS,
   agregarImagenProducto,
   eliminarImagenProducto,
@@ -262,7 +263,19 @@ async function cambiarEstado(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-016 — PUT /api/v1/pedidos/admin/:id/preparacion — { listos: ['ropa_base', 'dtf', 'disenos'] }
+// ─────────────────────────────────────────────────────────────────────────────
+async function cambiarPreparacion(req, res, next) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (isNaN(id)) return res.status(400).json({ ok: false, mensaje: 'ID inválido' });
+    return res.status(200).json({ ok: true, pedido: await actualizarPreparacion(id, req.body.listos) });
+  } catch (err) { next(err); }
+}
+
 module.exports = {
+  cambiarPreparacion,
   catalogo,
   catalogoAdmin,
   detalleProducto,

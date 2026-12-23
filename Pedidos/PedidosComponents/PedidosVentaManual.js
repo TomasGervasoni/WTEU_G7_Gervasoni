@@ -2,15 +2,18 @@
 
 // =============================================================================
 // Pedidos/PedidosComponents/PedidosVentaManual.js
-// Ventana del panel para registrar una venta hecha fuera de la tienda (ej. por
-// WhatsApp) y cobrada por transferencia o efectivo (CU-013 + CU-020).
-// cross-module: la guarda Pagos, que crea el pedido confirmado y su cobro.
+// Ventana del panel para registrar un pedido hecho fuera de la tienda (ej. por
+// WhatsApp), en el estado en que esté (CU-013 + CU-020).
+// cross-module: lo guarda Pagos, que crea el pedido y, si ya se cobró, su pago.
 // =============================================================================
+
+// Lo que hace falta para armar un pedido: mismas claves que PREPARACION en PedidosServices.js
+const PREPARACION = { ropa_base: 'Ropa base', dtf: 'DTF impreso', disenos: 'Diseños' };
 
 /**
  * @param {HTMLElement} boton     - Abre la ventana
  * @param {Function}    escHtml   - Función de escape (pasada desde el caller)
- * @param {Function}    alGuardar - Se llama después de registrar la venta
+ * @param {Function}    alGuardar - Se llama después de registrar el pedido
  */
 function iniciarVentaManual(boton, escHtml, alGuardar) {
   const etiqueta = 'font-label-sm text-[11px] text-on-surface-variant';
@@ -20,8 +23,8 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   <dialog id="dialogoVenta" class="w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] p-0 rounded-lg shadow-xl bg-surface-container-lowest backdrop:bg-black/30" aria-labelledby="ventaTitulo">
     <form class="p-4 sm:p-6 flex flex-col gap-4">
       <div>
-        <h2 id="ventaTitulo" class="font-headline-md text-xl font-semibold text-primary">Registrar venta</h2>
-        <p class="text-sm text-on-surface-variant">Para ventas por WhatsApp o en persona. El pedido queda Confirmado y suma a las ventas del mes: registrala cuando ya tengas la plata.</p>
+        <h2 id="ventaTitulo" class="font-headline-md text-xl font-semibold text-primary">Registrar pedido</h2>
+        <p class="text-sm text-on-surface-variant">Para pedidos por WhatsApp o en persona.</p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="${etiqueta}">Cliente *<input name="nombre_cliente" required maxlength="150" class="${campo}"></label>
@@ -33,21 +36,35 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
       <button type="button" id="ventaAgregar" class="self-start flex items-center gap-1 py-2 font-label-sm text-label-sm uppercase text-primary underline">
         <span translate="no" class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>Agregar otro producto
       </button>
+      <fieldset class="flex flex-wrap gap-x-5 gap-y-1">
+        <legend class="${etiqueta} mb-1">¿Qué está listo? Lo que no tildes queda como faltante</legend>
+        ${Object.entries(PREPARACION).map(([clave, texto]) => `
+        <label class="flex items-center gap-2 py-1 text-sm text-primary"><input type="checkbox" name="preparacion" value="${clave}" class="w-5 h-5 rounded border-outline text-secondary focus:ring-secondary">${texto}</label>`).join('')}
+      </fieldset>
+      <label class="${etiqueta}">Anotaciones<textarea name="notas" rows="2" maxlength="1000" class="${campo}"></textarea></label>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label class="${etiqueta}">¿Cómo pagó? *
-          <select name="metodo" required class="${campo} pr-8">
+        <label class="${etiqueta}">Estado *
+          <select name="estado" required class="${campo} pr-8">
+            <option value="pendiente">Pendiente (todavía no pagó)</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="en_preparacion">En Preparación</option>
+            <option value="enviado">Enviado</option>
+            <option value="entregado">Entregado</option>
+          </select>
+        </label>
+        <label class="${etiqueta}" hidden>¿Cómo pagó? * (suma a las ventas del mes)
+          <select name="metodo" class="${campo} pr-8">
             <option value="">Elegí una opción</option>
             <option value="transferencia">Transferencia</option>
             <option value="efectivo">Efectivo</option>
           </select>
         </label>
-        <label class="${etiqueta}">Nota (diseño, detalles)<input name="notas" maxlength="500" class="${campo}"></label>
       </div>
       <p class="flex justify-between items-center font-semibold text-primary text-lg">Total <span id="ventaTotal" aria-live="polite"></span></p>
       <p id="ventaError" class="text-error text-sm" role="alert"></p>
       <div class="flex gap-3">
         <button type="button" id="ventaCancelar" class="flex-1 py-3 border border-outline-variant rounded font-label-sm text-label-sm uppercase text-on-surface-variant">Cancelar</button>
-        <button type="submit" class="flex-1 py-3 bg-primary text-on-primary rounded font-label-sm text-label-sm uppercase disabled:opacity-50">Registrar venta</button>
+        <button type="submit" class="flex-1 py-3 bg-primary text-on-primary rounded font-label-sm text-label-sm uppercase disabled:opacity-50">Registrar</button>
       </div>
     </form>
   </dialog>`);
@@ -61,11 +78,10 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   const unicos = valores => [...new Set(valores.filter(Boolean))];
   const de     = (fila, nombre) => fila.querySelector(`[data-campo="${nombre}"]`);
 
-  // Con una sola opción queda elegida; sin opciones no se muestra
+  // Color y talle se pueden dejar en "Varios": en las tandas se aclara en el detalle
   function llenar(select, valores) {
-    select.innerHTML = (valores.length > 1 ? '<option value="">Elegí</option>' : '') +
+    select.innerHTML = (valores.length > 1 ? '<option value="">Varios</option>' : '') +
       valores.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
-    select.required = valores.length > 0;
     select.parentElement.hidden = valores.length === 0;
   }
 
@@ -78,14 +94,15 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   function agregarFila() {
     filas.insertAdjacentHTML('beforeend', `
     <fieldset class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 border border-outline-variant rounded min-w-0">
-      <label class="${etiqueta} col-span-2 sm:col-span-4">Producto *
-        <select data-campo="producto" required class="${campo} pr-8">
-          <option value="">Elegí un producto</option>
+      <label class="${etiqueta} col-span-2 sm:col-span-4">Producto
+        <select data-campo="producto" class="${campo} pr-8">
+          <option value="">Otro (lo describo abajo)</option>
           ${productos.map(p => `<option value="${p.id}">${escHtml(p.nombre)}</option>`).join('')}
         </select>
       </label>
-      <label class="${etiqueta}" hidden>Color *<select data-campo="color" class="${campo} pr-8"></select></label>
-      <label class="${etiqueta}" hidden>Talle *<select data-campo="talle" class="${campo} pr-8"></select></label>
+      <label class="${etiqueta} col-span-2 sm:col-span-4"><span data-texto-detalle>Descripción *</span><input data-campo="detalle" required maxlength="90" placeholder="Ej: buzos negros, 3 M y 2 L, logo al frente" class="${campo}"></label>
+      <label class="${etiqueta}" hidden>Color<select data-campo="color" class="${campo} pr-8"></select></label>
+      <label class="${etiqueta}" hidden>Talle<select data-campo="talle" class="${campo} pr-8"></select></label>
       <label class="${etiqueta}">Cantidad *<input data-campo="cantidad" type="number" min="1" step="1" value="1" required class="${campo}"></label>
       <label class="${etiqueta}">Precio c/u $ *<input data-campo="precio" type="number" min="0.01" step="0.01" required class="${campo}"></label>
       <button type="button" data-quitar class="col-span-2 sm:col-span-4 justify-self-start py-1 text-sm text-error underline">Quitar producto</button>
@@ -98,6 +115,8 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
     const variantes = productos.find(p => String(p.id) === de(fila, 'producto').value)?.variantes || [];
     if (e.target === de(fila, 'producto')) {
       const precio = Number(productos.find(p => String(p.id) === e.target.value)?.precio);
+      de(fila, 'detalle').required = !e.target.value;
+      fila.querySelector('[data-texto-detalle]').textContent = e.target.value ? 'Detalle (diseño, talles)' : 'Descripción *';
       de(fila, 'precio').value = precio || '';
       llenar(de(fila, 'color'), unicos(variantes.map(v => v.color)));
     }
@@ -114,6 +133,14 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
     mostrarTotal();
   });
   document.getElementById('ventaAgregar').addEventListener('click', agregarFila);
+
+  // De Confirmado en adelante ya se cobró: hace falta saber cómo
+  function pedirMetodo() {
+    const cobrado = form.elements.estado.value !== 'pendiente';
+    form.elements.metodo.required = cobrado;
+    form.elements.metodo.parentElement.hidden = !cobrado;
+  }
+  form.elements.estado.addEventListener('change', pedirMetodo);
 
   // Al cerrar sin registrar no se borra lo cargado: al volver a abrir sigue ahí
   document.getElementById('ventaCancelar').addEventListener('click', () => dialogo.close());
@@ -140,7 +167,10 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const btn = form.querySelector('[type="submit"]');
-    const { metodo, ...datosCliente } = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
+    const datos = new FormData(form);
+    const preparacion = datos.getAll('preparacion');
+    datos.delete('preparacion');
+    const { metodo, estado, ...datosCliente } = Object.fromEntries([...datos].map(([k, v]) => [k, v.trim()]));
     error.textContent = '';
     btn.disabled = true;
     try {
@@ -151,8 +181,11 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
         body:        JSON.stringify({
           datosCliente,
           metodo,
+          estado,
+          preparacion,
           items: [...filas.children].map(f => ({
-            producto_id:     Number(de(f, 'producto').value),
+            producto_id:     Number(de(f, 'producto').value) || null,
+            detalle:         de(f, 'detalle').value.trim(),
             color:           de(f, 'color').value || null,
             talle:           de(f, 'talle').value || null,
             cantidad:        Number(de(f, 'cantidad').value),
@@ -161,8 +194,9 @@ function iniciarVentaManual(boton, escHtml, alGuardar) {
         }),
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.mensaje || 'No se pudo registrar la venta');
+      if (!resp.ok) throw new Error(data.mensaje || 'No se pudo registrar el pedido');
       form.reset();
+      pedirMetodo();
       filas.innerHTML = '';
       agregarFila();
       dialogo.close();

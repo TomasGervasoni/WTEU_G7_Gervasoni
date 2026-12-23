@@ -169,11 +169,11 @@ async function historialPedido(req, res, next) {
 // ─────────────────────────────────────────────────────────────────────────────
 async function registrarVenta(req, res, next) {
   try {
-    const { datosCliente, items, metodo } = req.body;
+    const { datosCliente, items, metodo, estado, preparacion } = req.body;
     if (!datosCliente || !Array.isArray(items)) {
       return res.status(400).json({ ok: false, mensaje: 'datosCliente e items son obligatorios' });
     }
-    const venta = await registrarVentaManual({ adminId: req.usuario.id, datosCliente, items, metodo });
+    const venta = await registrarVentaManual({ adminId: req.usuario.id, datosCliente, items, metodo, estado, preparacion });
     return res.status(201).json({ ok: true, ...venta });
   } catch (err) {
     next(err);
