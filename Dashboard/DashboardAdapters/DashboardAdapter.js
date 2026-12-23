@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Dashboard/DashboardAdapters/DashboardAdapter.js
-// Adaptador del módulo Dashboard (CU-024).
+// Adaptador del módulo Dashboard (CU-027).
 // =============================================================================
 
 const DashboardServices = require('../DashboardServices/DashboardServices');

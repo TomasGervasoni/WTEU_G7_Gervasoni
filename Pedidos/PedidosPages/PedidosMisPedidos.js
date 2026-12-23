@@ -1,6 +1,6 @@
 // =============================================================================
 // Pedidos/PedidosPages/PedidosMisPedidos.js
-// JS de página — CU-014 Consultar estado de pedido.
+// JS de página — CU-012 Consultar estado de pedido.
 // Muestra los pedidos del usuario autenticado, usando <details> nativo.
 // =============================================================================
 
@@ -150,7 +150,7 @@
       if (!resp.ok) throw new Error(data.mensaje || 'Error al cargar pedidos');
       renderizarPedidos(data.pedidos || []);
     } catch (err) {
-      console.error('[CU-014]', err);
+      console.error('[PedidosMisPedidos]', err);
       if (contenedor) {
         contenedor.innerHTML = `<p class="text-center py-16 text-error font-label-sm">${err.message}</p>`;
       }
@@ -165,7 +165,7 @@
     if (icon?.textContent.trim() === 'person') a.href = '/Seguridad/SeguridadPages/SeguridadLogin.html';
   });
 
-  // ── CU-021: Pagar con MercadoPago (delegación de eventos) ────────────────
+  // ── CU-024: Pagar con MercadoPago (delegación de eventos) ────────────────
   contenedor?.addEventListener('click', async (e) => {
     const btn = e.target.closest('.btn-pagar-mp');
     if (!btn) return;

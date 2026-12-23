@@ -3,7 +3,7 @@
 // =============================================================================
 // Dashboard/DashboardComponents/DashboardMenu.js
 // Barra superior del panel en celular y tablet, con el botón que abre el menú
-// lateral. cross-module: la usan todas las páginas del panel (CU-024).
+// lateral. cross-module: la usan todas las páginas del panel (CU-027).
 // =============================================================================
 (function () {
   const menu = document.querySelector('aside');

@@ -2,16 +2,20 @@
 
 // =============================================================================
 // Seguridad/SeguridadServices/SeguridadServices.js
-// Lógica de negocio del módulo Seguridad (CU-001 a CU-005).
+// Lógica de negocio del módulo Seguridad (CU-001 a CU-003 y CU-036).
 // No conoce Express ni req/res — solo recibe datos y devuelve resultados.
 // =============================================================================
 
 const bcrypt = require('bcrypt');
 const jwt    = require('jsonwebtoken');
 const pool   = require('../../config/db');
+const mail   = require('./SeguridadMailService');
 
 // Rondas de bcrypt — 12 es un buen balance seguridad/velocidad
 const SALT_ROUNDS = 12;
+
+// Ingresos fallidos permitidos por cuenta cada 24 horas (CU-002)
+const MAX_INTENTOS = 10;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-001 — Registrar Usuario
@@ -46,7 +50,7 @@ async function registrarUsuario({ usuario, nombre, email, password }) {
     );
     const nuevoUsuario = resUsuario.rows[0];
 
-    // Crear perfil cliente (CU-006 se inicia aquí automáticamente)
+    // Crear perfil cliente (CU-004 se inicia aquí automáticamente)
     await client.query(
       `INSERT INTO clientes (usuario_id, nombre_completo)
        VALUES ($1, $2)`,
@@ -72,18 +76,30 @@ async function autenticarUsuario({ usuario, password }) {
   const ERROR_GENERICO = new Error('Usuario o contraseña incorrectos');
   ERROR_GENERICO.status = 401;
 
-  // Precondición: usuario existe y está activo
+  // El intento se cuenta antes de comparar la clave, así muchos a la vez no pasan el límite.
+  // Una cuenta inexistente o dada de baja da el mismo error genérico.
   const res = await pool.query(
-    'SELECT id, usuario, nombre, email, rol, activo, password_hash FROM usuarios WHERE usuario = $1',
+    `UPDATE usuarios
+     SET intentos_fallidos = CASE WHEN intentos_desde > NOW() - INTERVAL '24 hours' THEN intentos_fallidos + 1 ELSE 1 END,
+         intentos_desde    = CASE WHEN intentos_desde > NOW() - INTERVAL '24 hours' THEN intentos_desde ELSE NOW() END
+     WHERE usuario = $1 AND activo
+     RETURNING id, usuario, nombre, email, rol, password_hash, intentos_fallidos`,
     [usuario.trim()]
   );
   if (res.rows.length === 0) throw ERROR_GENERICO;
 
   const user = res.rows[0];
-  if (!user.activo) throw ERROR_GENERICO; // baja lógica → mismo error genérico
+  if (user.intentos_fallidos > MAX_INTENTOS) {
+    throw Object.assign(
+      new Error('Demasiados intentos fallidos. Recuperá tu contraseña o probá de nuevo en 24 horas.'),
+      { status: 429 }
+    );
+  }
 
   const match = await bcrypt.compare(password, user.password_hash);
   if (!match) throw ERROR_GENERICO;
+
+  await pool.query('UPDATE usuarios SET intentos_fallidos = 0, intentos_desde = NULL WHERE id = $1', [user.id]);
 
   // Payload del JWT — nunca incluir password_hash
   const payload = {
@@ -97,60 +113,78 @@ async function autenticarUsuario({ usuario, password }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-004 — Recuperar Contraseña
-// Flujo simplificado (sin SMTP en el TP): verifica que el email existe,
-// genera un token temporal de reset y lo devuelve al Adapter.
-// En producción el Adapter lo enviaría por email; para el TP lo retorna en
-// la respuesta JSON (solo visible en la red — NO en el HTML).
+// CU-036 — Recuperar Contraseña (paso 1: mandar el enlace por mail)
+// No informa si el email existe: el Adapter responde siempre lo mismo.
 // ─────────────────────────────────────────────────────────────────────────────
-async function generarTokenRecuperacion(email) {
-  const res = await pool.query(
-    'SELECT id, email, activo FROM usuarios WHERE email = $1',
-    [email.trim().toLowerCase()]
-  );
 
-  // Flujo alternativo A1: email no registrado → respuesta genérica (no revelar)
-  if (res.rows.length === 0 || !res.rows[0].activo) {
-    // Respuesta intencionalmente idéntica para no filtrar información
-    return null;
+// La clave de firma incluye la contraseña actual: al cambiarla, el enlace deja de servir
+const claveReset = passwordHash => process.env.JWT_SECRET + passwordHash;
+
+async function enviarRecuperacion(email, urlBase) {
+  if (!mail.configurado()) {
+    throw Object.assign(new Error('La recuperación por mail todavía no está disponible'), { status: 503 });
   }
 
-  const usuario = res.rows[0];
-
-  // Token de corta duración (15 minutos) firmado con el JWT_SECRET
-  const resetToken = jwt.sign(
-    { id: usuario.id, tipo: 'reset_password' },
-    process.env.JWT_SECRET,
-    { expiresIn: '15m' }
+  // Un mail cada 5 minutos por cuenta, para que no se use para llenar una casilla
+  const res = await pool.query(
+    `UPDATE usuarios SET mail_enviado_en = NOW()
+     WHERE email = $1 AND activo AND (mail_enviado_en IS NULL OR mail_enviado_en < NOW() - INTERVAL '5 minutes')
+     RETURNING id, usuario, email, password_hash`,
+    [email.trim().toLowerCase()]
   );
+  const user = res.rows[0];
+  if (!user) return;
 
-  return resetToken;
+  const token  = jwt.sign({ id: user.id }, claveReset(user.password_hash), { expiresIn: '30m' });
+  // Después del # el navegador no lo manda al servidor: el código no queda en ningún registro
+  const enlace = `${urlBase}/Seguridad/SeguridadPages/SeguridadRecuperar.html#${token}`;
+  const nombre = user.usuario.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+
+  try {
+    await mail.enviarMail({
+      para:   user.email,
+      asunto: 'Recuperá tu contraseña',
+      html:   `<p>Hola, <b>${nombre}</b>:</p>
+<p>Pediste cambiar tu contraseña de Town Estilo Urbano. Entrá acá para elegir una nueva:</p>
+<p><a href="${enlace}">Cambiar mi contraseña</a></p>
+<p>El enlace sirve una sola vez y vence en 30 minutos. Si no lo pediste vos, ignorá este mail: tu contraseña no cambia.</p>`,
+    });
+  } catch (err) {
+    console.error('[Seguridad] No se pudo mandar el mail:', err.message);
+    await pool.query('UPDATE usuarios SET mail_enviado_en = NULL WHERE id = $1', [user.id]);
+    throw Object.assign(new Error('No pudimos mandar el mail. Probá de nuevo en unos minutos.'), { status: 502 });
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-004 — Cambiar contraseña usando token de reset
+// CU-036 — Recuperar Contraseña (paso 2: guardar la nueva)
+// También desbloquea la cuenta y cierra las sesiones abiertas.
 // ─────────────────────────────────────────────────────────────────────────────
 async function cambiarPasswordConToken({ token, nuevaPassword }) {
-  let payload;
-  try {
-    payload = jwt.verify(token, process.env.JWT_SECRET);
-  } catch {
-    const err = new Error('Token de recuperación inválido o expirado');
-    err.status = 400;
-    throw err;
-  }
+  const ERROR_ENLACE = Object.assign(new Error('El enlace venció o ya se usó. Pedí uno nuevo.'), { status: 400 });
 
-  if (payload.tipo !== 'reset_password') {
-    const err = new Error('Token inválido');
-    err.status = 400;
-    throw err;
+  const id  = Number(jwt.decode(token)?.id);
+  const res = Number.isInteger(id)
+    ? await pool.query('SELECT password_hash FROM usuarios WHERE id = $1 AND activo', [id])
+    : { rows: [] };
+  if (res.rows.length === 0) throw ERROR_ENLACE;
+
+  const anterior = res.rows[0].password_hash;
+  try {
+    jwt.verify(token, claveReset(anterior));
+  } catch {
+    throw ERROR_ENLACE;
   }
 
   const hash = await bcrypt.hash(nuevaPassword, SALT_ROUNDS);
-  await pool.query(
-    'UPDATE usuarios SET password_hash = $1, actualizado_en = NOW() WHERE id = $2',
-    [hash, payload.id]
+  const cambio = await pool.query(
+    `UPDATE usuarios
+     SET password_hash = $1, clave_cambiada_en = NOW(), actualizado_en = NOW(),
+         intentos_fallidos = 0, intentos_desde = NULL
+     WHERE id = $2 AND password_hash = $3`,
+    [hash, id, anterior]
   );
+  if (cambio.rowCount === 0) throw ERROR_ENLACE;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -163,7 +197,7 @@ function generarJWT(payload) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-005 — Middleware requireAuth
+// RF-004 — Middleware requireAuth
 // Verifica que la cookie `token` sea un JWT válido y que el usuario
 // siga existiendo en la base de datos y esté activo (evita sesiones zombie de usuarios dados de baja).
 // Si no cumple, responde 401 sin llegar al handler de la ruta.
@@ -176,10 +210,12 @@ async function requireAuth(req, res, next) {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Consulta rápida para validar baja lógica (CU-009)
+    // Consulta rápida para validar baja lógica (CU-007)
     const userRes = await pool.query(
-      'SELECT activo FROM usuarios WHERE id = $1',
-      [payload.id]
+      // iat viene en segundos: una sesión anterior al último cambio de contraseña ya no vale
+      `SELECT activo AND (clave_cambiada_en IS NULL OR $2 >= FLOOR(EXTRACT(EPOCH FROM clave_cambiada_en))) AS activo
+       FROM usuarios WHERE id = $1`,
+      [payload.id, payload.iat]
     );
 
     if (userRes.rows.length === 0 || !userRes.rows[0].activo) {
@@ -199,7 +235,7 @@ async function requireAuth(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-005 — Middleware requireRole
+// RF-004 — Middleware requireRole
 // Se usa DESPUÉS de requireAuth. Verifica que el usuario tenga el rol esperado.
 // Uso: router.get('/ruta', requireAuth, requireRole('administrador'), handler)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -219,7 +255,7 @@ module.exports = {
   registrarUsuario,
   autenticarUsuario,
   generarJWT,
-  generarTokenRecuperacion,
+  enviarRecuperacion,
   cambiarPasswordConToken,
   requireAuth,
   requireRole,

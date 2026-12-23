@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Cancelacion/CancelacionPages/CancelacionSolicitud.js
-// Lógica frontend para solicitar la cancelación de un pedido (CU-017).
+// Lógica frontend para solicitar la cancelación de un pedido (CU-020).
 // =============================================================================
 
 (function () {
@@ -25,7 +25,7 @@
     headerPedido.textContent = `Pedido #${pedidoId}`;
   }
 
-  // ── Datos del pedido (CU-014) ─────────────────────────────────────────────
+  // ── Datos del pedido (CU-012) ─────────────────────────────────────────────
   const escHtml = str => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -58,13 +58,13 @@
           </div>
         </div>`).join('');
     } catch (err) {
-      console.error('[CU-017]', err);
+      console.error('[CancelacionSolicitud]', err);
       listaItems.textContent = err.message;
     }
   }
   cargarPedido();
 
-  // ── Solicitar cancelación (CU-017) ────────────────────────────────────────
+  // ── Solicitar cancelación (CU-020) ────────────────────────────────────────
   btnConfirmar?.addEventListener('click', async (e) => {
     e.preventDefault();
     const originalText = btnConfirmar.textContent;

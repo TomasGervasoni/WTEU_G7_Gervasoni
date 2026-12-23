@@ -1,6 +1,6 @@
 // =============================================================================
 // Pedidos/PedidosPages/PedidosCarrito.js
-// JS de página — CU-012 (gestión del carrito) + navegación al checkout.
+// JS de página — CU-010 (gestión del carrito) + navegación al checkout.
 // Trabaja sobre la copia del navegador; config.js la sincroniza con la cuenta.
 // =============================================================================
 

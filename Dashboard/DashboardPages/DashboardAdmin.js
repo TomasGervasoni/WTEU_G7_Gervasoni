@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // DashboardAdmin.js
 // Lógica de UI para el Dashboard de Administración
-// CU-024 a CU-028
+// CU-027 a CU-031
 // ─────────────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -66,7 +66,7 @@ function renderizarDashboard(data) {
     renderizarGraficoDonut(data.pedidosPorEstado, data.pedidosTotales);
 }
 
-// ── CU-025 — Gráfico de ventas: período y rango de plata ───────────────────
+// ── CU-028 — Gráfico de ventas: período y rango de plata ───────────────────
 let mesesVentas = 6;
 let serieVentas = [];
 

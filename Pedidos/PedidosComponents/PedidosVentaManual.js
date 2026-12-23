@@ -3,7 +3,7 @@
 // =============================================================================
 // Pedidos/PedidosComponents/PedidosVentaManual.js
 // Ventana del panel para registrar un pedido hecho fuera de la tienda (ej. por
-// WhatsApp), pendiente o ya cobrado (CU-013 + CU-020).
+// WhatsApp), pendiente o ya cobrado (CU-032).
 // Necesita PedidosProductoCard.js cargado antes (esPersonalizado).
 // cross-module: lo guarda Pagos, que crea el pedido y, si ya se cobró, su pago.
 // =============================================================================

@@ -1,6 +1,6 @@
 // =============================================================================
 // Pedidos/PedidosPages/PedidosCatalogo.js
-// JS de página — CU-011 Visualizar catálogo, CU-012 Agregar al carrito.
+// JS de página — CU-009 Visualizar catálogo, CU-010 Agregar al carrito.
 // Gestiona el localStorage del carrito (fuente de verdad del browser).
 // =============================================================================
 
@@ -55,7 +55,7 @@
   let productos = [];
   let categoria = '';
 
-  // ── CU-011 — Filtros armados con los valores que tienen los productos ─────
+  // ── CU-009 — Filtros armados con los valores que tienen los productos ─────
   const unicos = valores => [...new Set(valores.filter(Boolean))];
   const LETRAS = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
   // Primero los talles numéricos (niños), después las letras y al final el resto (Único)
@@ -97,7 +97,7 @@
       `<div class="col-span-full text-center py-16 text-on-surface-variant font-label-sm">Sin productos disponibles</div>`;
   }
 
-  // ── CU-011 — Cargar catálogo ──────────────────────────────────────────────
+  // ── CU-009 — Cargar catálogo ──────────────────────────────────────────────
   async function cargarCatalogo() {
     if (!grid) return;
 
@@ -115,12 +115,12 @@
       armarFiltros();
       mostrarProductos();
     } catch (err) {
-      console.error('[CU-011]', err);
+      console.error('[PedidosCatalogo]', err);
       grid.innerHTML = `<div class="col-span-full text-center py-16 text-error font-label-sm">${err.message}</div>`;
     }
   }
 
-  // ── CU-012 — Elegir color y talle sin salir del catálogo ──────────────────
+  // ── CU-010 — Elegir color y talle sin salir del catálogo ──────────────────
   const dialogo  = document.getElementById('dialogoVariante');
   const elColor  = document.getElementById('varianteColor');
   const elTalle  = document.getElementById('varianteTalle');

@@ -1,6 +1,6 @@
 // =============================================================================
 // Pedidos/PedidosPages/PedidosAdminProductos.js
-// JS de página — CU-011 (admin) gestión de productos y búsqueda.
+// JS de página — CU-019 (admin) gestión de productos y búsqueda.
 // Reemplaza el script inline de micro-interacciones de Stitch.
 // =============================================================================
 
@@ -52,6 +52,17 @@
           <label class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Precio *</label>
           <input id="prodPrecio" type="number" min="0" step="0.01" required class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
         </div>
+        <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+          <div>
+            <label for="prodColores" class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Colores</label>
+            <input id="prodColores" type="text" placeholder="negro, blanco" class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
+          </div>
+          <div>
+            <label for="prodTalles" class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Talles</label>
+            <input id="prodTalles" type="text" placeholder="S, M, L, XL" class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
+          </div>
+          <p class="col-span-2 text-[11px] sm:text-xs text-on-surface-variant">Separalos con comas. El cliente va a poder elegir cada color en todos los talles.</p>
+        </div>
         <!-- Editor multimedia estilo Shopify -->
         <div id="modalImagenesZona" class="border-t border-outline-variant pt-4 mt-4 rounded-md">
           <div class="flex justify-between items-center mb-2">
@@ -81,6 +92,20 @@
   document.getElementById('btnCerrarModalProducto')?.addEventListener('click', cerrarModal);
   document.getElementById('btnCancelarModalProducto')?.addEventListener('click', cerrarModal);
 
+  // ── Colores y talles, escritos con comas ──────────────────────────────────
+  const inputColores = document.getElementById('prodColores');
+  const inputTalles  = document.getElementById('prodTalles');
+  const separar      = texto => texto.split(',').map(t => t.trim()).filter(Boolean);
+  const variantesEscritas = () => JSON.stringify([separar(inputColores.value), separar(inputTalles.value)]);
+  let variantesAlAbrir;
+
+  function mostrarVariantes(variantes) {
+    const unicos = campo => [...new Set(variantes.map(v => v[campo]).filter(Boolean))].join(', ');
+    inputColores.value = unicos('color');
+    inputTalles.value  = unicos('talle');
+    variantesAlAbrir   = variantesEscritas();
+  }
+
   function setModalEditar(prod) {
     document.getElementById('modalProductoTitulo').textContent = 'Editar producto';
     document.getElementById('prodId').value          = prod.id;
@@ -89,6 +114,7 @@
     document.getElementById('prodCategoria').value   = prod.categoria || '';
     document.getElementById('prodTela').value        = prod.tela || '';
     document.getElementById('prodPrecio').value      = prod.precio || '';
+    mostrarVariantes(prod.variantes);
     document.getElementById('prodErrorModal').style.display = 'none';
     cargarImagenesModal(prod.id);
     abrirModal();
@@ -97,6 +123,7 @@
   function setModalNuevo() {
     document.getElementById('modalProductoTitulo').textContent = 'Nuevo producto';
     document.getElementById('formProducto').reset();
+    mostrarVariantes([]);
     document.getElementById('prodId').value = '';
     document.getElementById('prodErrorModal').style.display = 'none';
     cargarImagenesModal(null);
@@ -322,6 +349,11 @@
       tipo_tela:   document.getElementById('prodTela').value.trim() || null,
       precio:      parseFloat(document.getElementById('prodPrecio').value),
     };
+    // Solo si las tocó, para no rearmar las que ya estaban
+    if (variantesEscritas() !== variantesAlAbrir) {
+      body.colores = separar(inputColores.value);
+      body.talles  = separar(inputTalles.value);
+    }
     const submitBtn = e.target.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
 
@@ -352,7 +384,7 @@
     }
   });
 
-  // ── CU-011 admin — Cargar y renderizar productos ──────────────────────────
+  // ── CU-019 (admin) — Cargar y renderizar productos ──────────────────────────
   async function cargarProductos(busqueda = '') {
     if (!listaProductos) return;
     const carga = cargarProductos.ultima = {}; // si se siguió escribiendo, esta respuesta se descarta
@@ -388,6 +420,7 @@
           descripcion: btn.dataset.descripcion,
           categoria:   btn.dataset.categoria,
           tela:        btn.dataset.tela,
+          variantes:   productos.find(p => p.id === Number(btn.dataset.id)).variantes,
         }));
       });
 
@@ -400,7 +433,7 @@
       });
 
     } catch (err) {
-      console.error('[CU-011 admin]', err);
+      console.error('[PedidosAdminProductos]', err);
       listaProductos.innerHTML = `<p class="text-center py-16 text-error font-label-sm">${err.message}</p>`;
     }
   }

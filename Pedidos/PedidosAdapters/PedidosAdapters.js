@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Pedidos/PedidosAdapters/PedidosAdapters.js
-// Controladores HTTP del módulo Pedidos (CU-011 a CU-016).
+// Controladores HTTP del módulo Pedidos (CU-009 a CU-019, CU-032, CU-033 y CU-035).
 // Validan shape del body/params, llaman al Service, arman la respuesta HTTP.
 // NO acceden directamente a la base de datos.
 // =============================================================================
@@ -28,7 +28,7 @@ const {
 } = require('../PedidosServices/PedidosServices');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 — GET /api/v1/pedidos/productos — Catálogo público
+// CU-009 — GET /api/v1/pedidos/productos — Catálogo público
 // Query param: ?busqueda=texto
 // ─────────────────────────────────────────────────────────────────────────────
 async function catalogo(req, res, next) {
@@ -40,7 +40,7 @@ async function catalogo(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — GET /api/v1/pedidos/admin/productos — Catálogo con inactivos
+// CU-019 (admin) — GET /api/v1/pedidos/admin/productos — Catálogo con inactivos
 // ─────────────────────────────────────────────────────────────────────────────
 async function catalogoAdmin(req, res, next) {
   try {
@@ -51,7 +51,7 @@ async function catalogoAdmin(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 — GET /api/v1/pedidos/productos/:id — Detalle de producto
+// CU-009 — GET /api/v1/pedidos/productos/:id — Detalle de producto
 // ─────────────────────────────────────────────────────────────────────────────
 async function detalleProducto(req, res, next) {
   try {
@@ -63,12 +63,12 @@ async function detalleProducto(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — POST /api/v1/pedidos/admin/productos — Crear producto
+// CU-015 (admin) — POST /api/v1/pedidos/admin/productos — Crear producto
 // ─────────────────────────────────────────────────────────────────────────────
 async function crearProductoAdapter(req, res, next) {
   try {
-    const { nombre, descripcion, categoria, tipo_tela, precio } = req.body;
-    const producto = await crearProducto({ nombre, descripcion, categoria, tipo_tela, precio });
+    const { nombre, descripcion, categoria, tipo_tela, precio, colores, talles } = req.body;
+    const producto = await crearProducto({ nombre, descripcion, categoria, tipo_tela, precio, colores, talles });
     return res.status(201).json({ ok: true, mensaje: 'Producto creado', producto });
   } catch (err) { next(err); }
 }
@@ -141,20 +141,20 @@ async function eliminarImagenProductoAdapter(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-011 (admin) — PUT /api/v1/pedidos/admin/productos/:id — Actualizar producto
+// CU-016 (admin) — PUT /api/v1/pedidos/admin/productos/:id — Actualizar producto
 // ─────────────────────────────────────────────────────────────────────────────
 async function actualizarProductoAdapter(req, res, next) {
   try {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) return res.status(400).json({ ok: false, mensaje: 'ID inválido' });
-    const { nombre, descripcion, categoria, tipo_tela, precio, activo } = req.body;
-    const producto = await actualizarProducto(id, { nombre, descripcion, categoria, tipo_tela, precio, activo });
+    const { nombre, descripcion, categoria, tipo_tela, precio, activo, colores, talles } = req.body;
+    const producto = await actualizarProducto(id, { nombre, descripcion, categoria, tipo_tela, precio, activo, colores, talles });
     return res.status(200).json({ ok: true, mensaje: 'Producto actualizado', producto });
   } catch (err) { next(err); }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-012 — GET /api/v1/pedidos/carrito — Carrito guardado en la cuenta
+// CU-010 — GET /api/v1/pedidos/carrito — Carrito guardado en la cuenta
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerCarrito(req, res, next) {
   try {
@@ -164,7 +164,7 @@ async function obtenerCarrito(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-012 — POST /api/v1/pedidos/carrito — Guardar carrito del usuario en el servidor
+// CU-010 — POST /api/v1/pedidos/carrito — Guardar carrito del usuario en el servidor
 // Body: { items: [{ producto_id, color, talle, cantidad }] }
 // ─────────────────────────────────────────────────────────────────────────────
 async function guardarCarrito(req, res, next) {
@@ -179,7 +179,7 @@ async function guardarCarrito(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-013 — POST /api/v1/pedidos — Generar pedido
+// CU-011 — POST /api/v1/pedidos — Generar pedido
 // Body: { datosCliente: {...}, items: [...] }
 // ─────────────────────────────────────────────────────────────────────────────
 async function generarPedidoAdapter(req, res, next) {
@@ -203,7 +203,7 @@ async function generarPedidoAdapter(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-014 — GET /api/v1/pedidos/mis-pedidos — Pedidos del usuario autenticado
+// CU-012 — GET /api/v1/pedidos/mis-pedidos — Pedidos del usuario autenticado
 // ─────────────────────────────────────────────────────────────────────────────
 async function misPedidos(req, res, next) {
   try {
@@ -213,7 +213,7 @@ async function misPedidos(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-014 — GET /api/v1/pedidos/:id — Detalle de un pedido (del usuario)
+// CU-012 — GET /api/v1/pedidos/:id — Detalle de un pedido (del usuario)
 // ─────────────────────────────────────────────────────────────────────────────
 async function detallePedido(req, res, next) {
   try {
@@ -226,7 +226,7 @@ async function detallePedido(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-015 — GET /api/v1/pedidos/admin/listado — Listado admin con filtros
+// CU-013 — GET /api/v1/pedidos/admin/listado — Listado admin con filtros
 // Query params: ?filtro=semana|mes (omitir para "Todos") &busqueda=texto
 // ─────────────────────────────────────────────────────────────────────────────
 async function listadoAdmin(req, res, next) {
@@ -239,7 +239,7 @@ async function listadoAdmin(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-016 — PUT /api/v1/pedidos/admin/:id/estado — Cambiar estado del pedido
+// CU-014 — PUT /api/v1/pedidos/admin/:id/estado — Cambiar estado del pedido
 // Body: { estado: 'confirmado' | 'en_preparacion' | 'enviado' | 'entregado' | 'cancelado' }
 // ─────────────────────────────────────────────────────────────────────────────
 async function cambiarEstado(req, res, next) {
@@ -262,7 +262,7 @@ async function cambiarEstado(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-016 — PUT /api/v1/pedidos/admin/:id/preparacion — { listos: ['ropa_base', 'dtf', 'disenos'] }
+// CU-033 — PUT /api/v1/pedidos/admin/:id/preparacion — { listos: ['ropa_base', 'dtf', 'disenos'] }
 // ─────────────────────────────────────────────────────────────────────────────
 async function cambiarPreparacion(req, res, next) {
   try {

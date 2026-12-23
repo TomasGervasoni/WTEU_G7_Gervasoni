@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Pedidos/PedidosComponents/PedidosInstalar.js
-// Aviso del catálogo para instalar la tienda como aplicación (CU-011).
+// Aviso del catálogo para instalar la tienda como aplicación (CU-009).
 // Android y computadora: el navegador avisa que se puede instalar.
 // iPhone y iPad: Apple no permite un botón, se explica cómo hacerlo.
 // =============================================================================

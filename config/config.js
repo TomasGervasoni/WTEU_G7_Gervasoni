@@ -30,7 +30,7 @@
     <meta name="apple-mobile-web-app-title" content="Town">
     <meta name="theme-color" content="#000000">`);
 
-  // ── Carrito (CU-012) ─────────────────────────────────────────────────────
+  // ── Carrito (CU-010) ─────────────────────────────────────────────────────
   // Las páginas usan la copia del navegador (wteu_carrito). Con sesión, esa copia se
   // sincroniza con la cuenta para ver el mismo carrito en cualquier dispositivo.
   // wteu_carrito_sync: 'ok' = igual a la cuenta · 'guardar' = hay cambios sin subir ·

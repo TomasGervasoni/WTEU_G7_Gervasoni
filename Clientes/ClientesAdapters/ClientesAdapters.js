@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Clientes/ClientesAdapters/ClientesAdapters.js
-// Controladores HTTP del módulo Clientes (CU-006 a CU-010).
+// Controladores HTTP del módulo Clientes (CU-004 a CU-008).
 // Validan shape del body, llaman al Service, arman la respuesta HTTP.
 // NO acceden directamente a la base de datos.
 // =============================================================================
@@ -18,7 +18,7 @@ const {
 } = require('../ClientesServices/ClientesServices');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/v1/clientes — CU-008 Listar clientes (con búsqueda opcional)
+// GET /api/v1/clientes — CU-006 Listar clientes (con búsqueda opcional)
 // Query param: ?busqueda=texto
 // ─────────────────────────────────────────────────────────────────────────────
 async function listar(req, res, next) {
@@ -32,7 +32,7 @@ async function listar(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/v1/clientes/:id — CU-008 Consultar un cliente por ID
+// GET /api/v1/clientes/:id — CU-006 Consultar un cliente por ID
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerUno(req, res, next) {
   try {
@@ -48,7 +48,7 @@ async function obtenerUno(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/v1/clientes — CU-006 Alta manual de cliente (por admin)
+// POST /api/v1/clientes — CU-004 Alta manual de cliente (por admin)
 // Body: { usuario, nombre, email, password }
 // ─────────────────────────────────────────────────────────────────────────────
 async function alta(req, res, next) {
@@ -74,7 +74,7 @@ async function alta(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PUT /api/v1/clientes/:id — CU-007 Modificar datos del cliente
+// PUT /api/v1/clientes/:id — CU-005 Modificar datos del cliente
 // Body: { nombre?, email?, whatsapp?, direccion?, codigoPostal? }
 // ─────────────────────────────────────────────────────────────────────────────
 async function modificar(req, res, next) {
@@ -98,7 +98,7 @@ async function modificar(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DELETE /api/v1/clientes/:id — CU-009 Dar de baja (baja LÓGICA)
+// DELETE /api/v1/clientes/:id — CU-007 Dar de baja (baja LÓGICA)
 // No elimina físicamente — pone activo=false en la tabla usuarios.
 // ─────────────────────────────────────────────────────────────────────────────
 async function baja(req, res, next) {
@@ -120,7 +120,7 @@ async function baja(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PUT /api/v1/clientes/:id/reactivar — Extensión de CU-009 (Reactivar)
+// PUT /api/v1/clientes/:id/reactivar — Extensión de CU-007 (Reactivar)
 // Pone activo=true en la tabla usuarios.
 // ─────────────────────────────────────────────────────────────────────────────
 async function reactivar(req, res, next) {
@@ -142,7 +142,7 @@ async function reactivar(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/v1/clientes/:id/historial — CU-010 Historial de pedidos del cliente
+// GET /api/v1/clientes/:id/historial — CU-008 Historial de pedidos del cliente
 // ─────────────────────────────────────────────────────────────────────────────
 async function historial(req, res, next) {
   try {

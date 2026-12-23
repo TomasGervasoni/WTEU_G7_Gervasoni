@@ -12,7 +12,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 
 -- ===========================================================================
--- 1. USUARIOS (Módulo Seguridad — CU-001 a CU-005)
+-- 1. USUARIOS (Módulo Seguridad — CU-001 a CU-003 y CU-036)
 -- ===========================================================================
 -- Registra TODOS los usuarios del sistema, independientemente del rol.
 -- Los clientes tienen además un registro en la tabla `clientes`.
@@ -34,7 +34,7 @@ CREATE INDEX IF NOT EXISTS idx_usuarios_email ON usuarios(email);
 
 
 -- ===========================================================================
--- 2. CLIENTES (Módulo Clientes — CU-006 a CU-010)
+-- 2. CLIENTES (Módulo Clientes — CU-004 a CU-008)
 -- ===========================================================================
 -- Datos adicionales del cliente (perfil de comprador).
 -- Se crea automáticamente al registrarse como usuario con rol 'cliente'.
@@ -51,12 +51,12 @@ CREATE TABLE IF NOT EXISTS clientes (
     actualizado_en  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
--- Índice para búsquedas en el panel admin (CU-008)
+-- Índice para búsquedas en el panel admin (CU-006)
 CREATE INDEX IF NOT EXISTS idx_clientes_usuario_id ON clientes(usuario_id);
 
 
 -- ===========================================================================
--- 3. PRODUCTOS (Módulo Pedidos — CU-011, CU-016; Gestión de Productos)
+-- 3. PRODUCTOS (Módulo Pedidos — CU-009, CU-014; Gestión de Productos)
 -- ===========================================================================
 CREATE TABLE IF NOT EXISTS productos (
     id              SERIAL PRIMARY KEY,
@@ -110,7 +110,7 @@ CREATE INDEX IF NOT EXISTS idx_imagenes_producto ON producto_imagenes(producto_i
 
 
 -- ===========================================================================
--- 6. PEDIDOS (Módulo Pedidos — CU-013 a CU-016)
+-- 6. PEDIDOS (Módulo Pedidos — CU-011 a CU-014)
 -- ===========================================================================
 -- Estado sigue el diagrama del documento:
 --   pendiente → confirmado → en_preparacion → enviado → entregado
@@ -145,7 +145,7 @@ CREATE INDEX IF NOT EXISTS idx_pedidos_creado_en  ON pedidos(creado_en);
 -- 7. PEDIDO_ITEMS (detalle de cada pedido — desnormalizado)
 -- ===========================================================================
 -- Los datos nombre/color/talle/precio se copian del producto al crear el
--- pedido (CU-013) para que el historial no cambie si el producto se edita.
+-- pedido (CU-011) para que el historial no cambie si el producto se edita.
 CREATE TABLE IF NOT EXISTS pedido_items (
     id                  SERIAL PRIMARY KEY,
     pedido_id           INT          NOT NULL
@@ -166,7 +166,7 @@ CREATE INDEX IF NOT EXISTS idx_items_pedido ON pedido_items(pedido_id);
 
 
 -- ===========================================================================
--- 8. SOLICITUDES_CANCELACION (Módulo Cancelación — CU-017 a CU-019)
+-- 8. SOLICITUDES_CANCELACION (Módulo Cancelación — CU-020 a CU-022)
 -- ===========================================================================
 -- Estado: 'solicitada' → 'aprobada' | 'rechazada'
 CREATE TABLE IF NOT EXISTS solicitudes_cancelacion (
@@ -191,9 +191,9 @@ CREATE INDEX IF NOT EXISTS idx_cancelacion_estado ON solicitudes_cancelacion(est
 
 
 -- ===========================================================================
--- 9. PAGOS (Módulo Pagos — CU-020 a CU-023)
+-- 9. PAGOS (Módulo Pagos — CU-023 a CU-026, CU-034 y CU-037)
 -- ===========================================================================
--- Registra tanto pagos manuales (CU-020) como pagos MercadoPago (CU-021/022).
+-- Registra tanto pagos manuales (CU-023) como pagos MercadoPago (CU-024/025).
 CREATE TABLE IF NOT EXISTS pagos (
     id                      SERIAL PRIMARY KEY,
     pedido_id               INT          NOT NULL
@@ -203,12 +203,12 @@ CREATE TABLE IF NOT EXISTS pagos (
     estado                  VARCHAR(20)  NOT NULL DEFAULT 'pendiente'
                             CHECK (estado IN ('pendiente','aprobado','rechazado','en_proceso','devuelto')),
     monto                   NUMERIC(10,2) NOT NULL CHECK (monto >= 0),
-    -- Datos MercadoPago (CU-021 / CU-022)
+    -- Datos MercadoPago (CU-024 / CU-025)
     mp_preference_id        TEXT,                             -- ID de preferencia MP
     mp_payment_id           TEXT,                             -- ID de pago MP (del webhook)
     mp_status               TEXT,                             -- status raw de MP
     mp_status_detail        TEXT,                             -- status_detail raw de MP
-    -- Para pagos manuales (CU-020)
+    -- Para pagos manuales (CU-023)
     comprobante_url         TEXT,
     notas                   TEXT,
     -- Metadatos

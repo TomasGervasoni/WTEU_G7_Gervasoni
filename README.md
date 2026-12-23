@@ -182,13 +182,13 @@ WTEU_G7_Gervasoni/
 │   ├── init.sql              ← esquema inicial (9 tablas)
 │   └── migrations/           ← scripts de cambios futuros (002_xxx.sql, ...)
 │
-├── Seguridad/                ← CU-001 a CU-005
+├── Seguridad/                ← CU-001 a CU-003 y CU-036
 ├── api/                      ← función Express de Vercel
-├── Clientes/                 ← CU-006 a CU-010
-├── Pedidos/                  ← CU-011 a CU-016
-├── Cancelacion/              ← CU-017 a CU-019
-├── Pagos/                    ← CU-020 a CU-023
-└── Dashboard/                ← CU-024 a CU-028
+├── Clientes/                 ← CU-004 a CU-008
+├── Pedidos/                  ← CU-009 a CU-019, CU-032, CU-033 y CU-035
+├── Cancelacion/              ← CU-020 a CU-022
+├── Pagos/                    ← CU-023 a CU-026, CU-034 y CU-037
+└── Dashboard/                ← CU-027 a CU-031
 ```
 
 ---

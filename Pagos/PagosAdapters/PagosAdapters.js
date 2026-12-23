@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Pagos/PagosAdapters/PagosAdapters.js
-// Controladores HTTP del módulo Pagos (CU-020 a CU-023).
+// Controladores HTTP del módulo Pagos (CU-023 a CU-026, CU-034 y CU-037).
 // Solo valida el shape del request y delega al Service. No accede a la DB.
 // =============================================================================
 
@@ -13,13 +13,14 @@ const {
   procesarWebhookMP,
   firmaWebhookValida,
   validarPago,
+  registrarDevolucion,
   listarPagos,
   listarPagosPedido,
 } = require('../PagosServices/PagosServices');
 const avisos = require('../PagosServices/PagosAvisosService');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/v1/pagos/admin/manual — CU-020 (admin)
+// POST /api/v1/pagos/admin/manual — CU-023 (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 async function registrarManual(req, res, next) {
   try {
@@ -46,7 +47,7 @@ async function registrarManual(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/v1/pagos/mp/preferencia — CU-021 (cliente autenticado)
+// POST /api/v1/pagos/mp/preferencia — CU-024 (cliente autenticado)
 // ─────────────────────────────────────────────────────────────────────────────
 async function crearPreferencia(req, res, next) {
   try {
@@ -67,29 +68,29 @@ async function crearPreferencia(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/v1/pagos/mp/webhook — CU-021 (sin auth — llamado por MP)
+// POST /api/v1/pagos/mp/webhook — CU-024 (sin auth — llamado por MP)
 // ─────────────────────────────────────────────────────────────────────────────
 async function webhook(req, res, next) {
   try {
     const type   = req.query.type || req.body?.type;
     const dataId = req.query['data.id'] || req.body?.data?.id;
     if (!firmaWebhookValida({ firma: req.get('x-signature'), requestId: req.get('x-request-id'), dataId })) {
-      console.error('[CU-021][webhook] Firma inválida, se rechaza (revisar MP_WEBHOOK_SECRET). data.id:', dataId);
+      console.error('[webhook] Firma inválida, se rechaza (revisar MP_WEBHOOK_SECRET). data.id:', dataId);
       return res.status(401).json({ ok: false, mensaje: 'Firma inválida' });
     }
     const resultado = await procesarWebhookMP({ type, data: { id: dataId } });
-    console.log('[CU-021][webhook]', resultado);
+    console.log('[webhook]', resultado);
     if (resultado.confirmado) await avisos.avisarCobro();
     return res.status(200).json({ ok: true });
   } catch (err) {
-    console.error('[CU-021][webhook] Error:', err.message);
+    console.error('[webhook] Error:', err.message);
     // Con un error MP reintenta más tarde; con 200 se perdería el pago
     return res.status(500).json({ ok: false, mensaje: 'No se pudo procesar el aviso' });
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/v1/pagos/mp/retorno — CU-021 (redirect de MP tras pago)
+// GET /api/v1/pagos/mp/retorno — CU-024 (redirect de MP tras pago)
 // MP redirige al cliente aquí tras el intento de pago.
 // Redirigimos al frontend con el estado.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -100,10 +101,10 @@ async function retornoMP(req, res) {
   if (/^\d+$/.test(payment_id)) {
     try {
       const resultado = await procesarWebhookMP({ type: 'payment', data: { id: payment_id } });
-      console.log('[CU-021][retorno]', resultado);
+      console.log('[retorno]', resultado);
       if (resultado.confirmado) await avisos.avisarCobro();
     } catch (err) {
-      console.error('[CU-021][retorno] Error:', err.message);
+      console.error('[retorno] Error:', err.message);
     }
   }
   // Redirigir a la pantalla de mis pedidos con un query param de resultado
@@ -113,7 +114,7 @@ async function retornoMP(req, res) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PUT /api/v1/pagos/admin/:pagoId/validar — CU-022 (admin)
+// PUT /api/v1/pagos/admin/:pagoId/validar — CU-025 (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 async function validar(req, res, next) {
   try {
@@ -136,7 +137,22 @@ async function validar(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/v1/pagos/admin/historial — CU-023 (admin)
+// PUT /api/v1/pagos/admin/:pagoId/devolver — CU-037 (admin)
+// ─────────────────────────────────────────────────────────────────────────────
+async function devolver(req, res, next) {
+  try {
+    const pagoId = parseInt(req.params.pagoId, 10);
+    if (isNaN(pagoId)) {
+      return res.status(400).json({ ok: false, mensaje: 'ID de pago inválido' });
+    }
+    return res.status(200).json({ ok: true, pago: await registrarDevolucion(pagoId) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/v1/pagos/admin/historial — CU-026 (admin)
 // Query params opcionales: estado, metodo, pedido_id
 // ─────────────────────────────────────────────────────────────────────────────
 async function historialAdmin(req, res, next) {
@@ -154,7 +170,7 @@ async function historialAdmin(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/v1/pagos/pedido/:pedidoId — CU-023 (cliente autenticado)
+// GET /api/v1/pagos/pedido/:pedidoId — CU-026 (cliente autenticado)
 // ─────────────────────────────────────────────────────────────────────────────
 async function historialPedido(req, res, next) {
   try {
@@ -171,7 +187,7 @@ async function historialPedido(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/v1/pagos/admin/venta — CU-013 + CU-020 (admin)
+// POST /api/v1/pagos/admin/venta — CU-032 (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 async function registrarVenta(req, res, next) {
   try {
@@ -188,7 +204,7 @@ async function registrarVenta(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// /api/v1/pagos/admin/avisos — CU-023 (admin) — Avisos de cobros en el dispositivo
+// /api/v1/pagos/admin/avisos — CU-034 (admin) — Avisos de cobros en el dispositivo
 // ─────────────────────────────────────────────────────────────────────────────
 function claveAvisos(_req, res) {
   return res.status(200).json({ ok: true, clave: avisos.clavePublica() });
@@ -225,6 +241,7 @@ module.exports = {
   webhook,
   retornoMP,
   validar,
+  devolver,
   historialAdmin,
   historialPedido,
 };

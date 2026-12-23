@@ -2,14 +2,14 @@
 
 // =============================================================================
 // Clientes/ClientesServices/ClientesServices.js
-// Lógica de negocio del módulo Clientes (CU-006 a CU-010).
+// Lógica de negocio del módulo Clientes (CU-004 a CU-008).
 // No conoce Express ni req/res. Accede directamente a PostgreSQL vía pool.
 // =============================================================================
 
 const pool = require('../../config/db');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-006 — Dar de alta cliente (manual por administrador)
+// CU-004 — Dar de alta cliente (manual por administrador)
 // Nota: el alta AUTOMÁTICA ocurre en SeguridadServices.registrarUsuario()
 // Este CU cubre el alta manual por parte del admin desde el panel.
 // Crea el usuario con rol 'cliente' + su perfil en clientes.
@@ -59,7 +59,7 @@ async function altaCliente({ usuario, nombre, email, password }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-007 — Modificar datos del cliente
+// CU-005 — Modificar datos del cliente
 // El admin puede modificar: nombre, email del usuario y datos de perfil del cliente.
 // No permite cambiar el nombre de usuario (campo inmutable según documento).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -116,7 +116,7 @@ async function modificarCliente(id, { nombre, email, whatsapp, direccion, codigo
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-008 — Consultar clientes (listado con búsqueda opcional)
+// CU-006 — Consultar clientes (listado con búsqueda opcional)
 // Retorna todos los clientes (rol='cliente') con búsqueda por nombre/usuario/email.
 // ─────────────────────────────────────────────────────────────────────────────
 async function listarClientes(busqueda = '') {
@@ -149,7 +149,7 @@ async function listarClientes(busqueda = '') {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-008 — Consultar un cliente por ID (para el modal de editar)
+// CU-006 — Consultar un cliente por ID (para el modal de editar)
 // ─────────────────────────────────────────────────────────────────────────────
 async function consultarClientePorId(id) {
   const res = await pool.query(
@@ -177,7 +177,7 @@ async function consultarClientePorId(id) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-009 — Dar de baja cliente (baja LÓGICA — nunca DELETE físico)
+// CU-007 — Dar de baja cliente (baja LÓGICA — nunca DELETE físico)
 // Pone activo=false en la tabla usuarios. El cliente no puede iniciar sesión.
 // ─────────────────────────────────────────────────────────────────────────────
 async function bajaCliente(id) {
@@ -197,7 +197,7 @@ async function bajaCliente(id) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Extensión de CU-009 — Reactivar cliente
+// Extensión de CU-007 — Reactivar cliente
 // Pone activo=true en la tabla usuarios. El cliente vuelve a tener acceso.
 // ─────────────────────────────────────────────────────────────────────────────
 async function reactivarCliente(id) {
@@ -217,13 +217,13 @@ async function reactivarCliente(id) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-010 — Consultar historial de pedidos de un cliente
+// CU-008 — Consultar historial de pedidos de un cliente
 // cross-module: importamos obtenerPedidosPorUsuario de PedidosServices
 // en lugar de duplicar la query SQL aquí.
 // Motivo: PedidosServices es la fuente de verdad sobre el modelo de pedidos;
 // tener la query en dos lugares generaría inconsistencias ante futuros cambios.
 // ─────────────────────────────────────────────────────────────────────────────
-const { obtenerPedidosPorUsuario } = require('../../Pedidos/PedidosServices/PedidosServices'); // cross-module: CU-010 necesita datos de Pedidos
+const { obtenerPedidosPorUsuario } = require('../../Pedidos/PedidosServices/PedidosServices'); // cross-module: CU-008 necesita datos de Pedidos
 
 async function historialPedidosCliente(usuarioId) {
   // Verificar que el usuario existe y es cliente antes de delegar
@@ -242,7 +242,7 @@ async function historialPedidosCliente(usuarioId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-024 — Métricas para el Dashboard
+// CU-027 — Métricas para el Dashboard
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerMetricasClientes() {
   const res = await pool.query(`SELECT COUNT(*) AS total FROM usuarios WHERE rol = 'cliente' AND activo = true`);

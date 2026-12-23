@@ -2,7 +2,7 @@
 
 // =============================================================================
 // Cancelacion/CancelacionAdapters/CancelacionAdapters.js
-// Controladores HTTP del módulo Cancelación (CU-017, CU-018, CU-019).
+// Controladores HTTP del módulo Cancelación (CU-020, CU-021, CU-022).
 // Validan shape del body/params, llaman al Service, arman la respuesta HTTP.
 // NO acceden directamente a la base de datos.
 // =============================================================================
@@ -15,7 +15,7 @@ const {
 } = require('../CancelacionServices/CancelacionServices');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/v1/cancelacion/:pedidoId/solicitar — CU-017
+// POST /api/v1/cancelacion/:pedidoId/solicitar — CU-020
 // Requiere sesión de cliente. El ID del usuario viene de req.usuario (JWT).
 // ─────────────────────────────────────────────────────────────────────────────
 async function solicitar(req, res, next) {
@@ -40,7 +40,7 @@ async function solicitar(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PUT /api/v1/cancelacion/:id/aprobar — CU-018 (admin)
+// PUT /api/v1/cancelacion/:id/aprobar — CU-021 (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 async function aprobar(req, res, next) {
   try {
@@ -62,7 +62,7 @@ async function aprobar(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PUT /api/v1/cancelacion/:id/rechazar — CU-019 (admin)
+// PUT /api/v1/cancelacion/:id/rechazar — CU-022 (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 async function rechazar(req, res, next) {
   try {

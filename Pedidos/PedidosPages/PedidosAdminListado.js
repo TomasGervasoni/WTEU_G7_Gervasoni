@@ -1,6 +1,6 @@
 // =============================================================================
 // Pedidos/PedidosPages/PedidosAdminListado.js
-// JS de página — CU-015 (listar pedidos admin) + CU-016 (cambiar estado).
+// JS de página — CU-013 (listar pedidos admin) + CU-014 (cambiar estado).
 // Implementa los 3 tabs (Esta semana / Este mes / Todos) y búsqueda.
 // Reemplaza el script inline de Stitch (micro-interacciones de demo).
 // =============================================================================
@@ -23,7 +23,7 @@
     cancelado:      { label: 'Cancelado',      badge: 'bg-error-container text-on-error-container border-error' },
   };
 
-  // ── CU-016 — Los estados avanzan de a uno; cancelar va aparte ─────────────
+  // ── CU-014 — Los estados avanzan de a uno; cancelar va aparte ─────────────
   const PASOS = ['pendiente', 'confirmado', 'en_preparacion', 'enviado', 'entregado'];
   const siguienteEstado = estado => PASOS[PASOS.indexOf(estado) + 1];
 
@@ -46,7 +46,7 @@
       </ol>`;
   }
 
-  // ── CU-016 — Lo que hace falta para armar el pedido (tildado = listo) ─────
+  // ── CU-014 — Lo que hace falta para armar el pedido (tildado = listo) ─────
   const casillasPreparacion = p => `
     <fieldset class="flex flex-wrap items-center gap-x-5 gap-y-2" data-id="${p.id}">
       <legend class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">¿Qué está listo?</legend>
@@ -185,7 +185,7 @@
       </div>`;
     }).join('');
 
-    // ── Listeners: CU-016 cambiar estado ────────────────────────────────────
+    // ── Listeners: CU-014 cambiar estado ────────────────────────────────────
     listaPedidos.querySelectorAll('.btn-cambiar-estado').forEach(btn => {
       btn.addEventListener('click', () => btn.dataset.estado === 'confirmado' ? abrirCobro(btn.dataset) : cambiarEstado(btn));
     });
@@ -212,7 +212,7 @@
     }
   });
 
-  // ── CU-020 — Confirmar a mano = registrar la plata recibida ───────────────
+  // ── CU-023 — Confirmar a mano = registrar la plata recibida ───────────────
   // cross-module: el pago lo guarda Pagos, que además confirma el pedido
   document.body.insertAdjacentHTML('beforeend', `
   <dialog id="dialogoCobro" class="w-[calc(100%-2rem)] max-w-sm p-0 rounded-lg shadow-xl bg-surface-container-lowest backdrop:bg-black/30" aria-labelledby="cobroTitulo">
@@ -271,10 +271,10 @@
     }
   });
 
-  // ── CU-013 + CU-020 — Registrar un pedido hecho fuera de la tienda ────────
+  // ── CU-032 — Registrar un pedido hecho fuera de la tienda ────────
   iniciarVentaManual(document.getElementById('btnNuevaVenta'), escHtml, () => { cargarKPIs(); cargarPedidos(); });
 
-  // ── CU-016 — Cambiar estado ───────────────────────────────────────────────
+  // ── CU-014 — Cambiar estado ───────────────────────────────────────────────
   async function cambiarEstado(btn) {
     const { id: pedidoId, estado: nuevoEstado } = btn.dataset;
     const aviso = nuevoEstado === 'cancelado'
@@ -302,7 +302,7 @@
     }
   }
 
-  // ── CU-015 — Cargar pedidos con filtros ───────────────────────────────────
+  // ── CU-013 — Cargar pedidos con filtros ───────────────────────────────────
   async function cargarPedidos() {
     if (!listaPedidos) return;
 
@@ -327,7 +327,7 @@
       if (!resp.ok) throw new Error(data.mensaje || 'Error al cargar pedidos');
       renderizarPedidos(data.pedidos || []);
     } catch (err) {
-      console.error('[CU-015]', err);
+      console.error('[PedidosAdminListado]', err);
       if (listaPedidos) {
         listaPedidos.innerHTML = `<p class="text-center py-16 text-error font-label-sm">${err.message}</p>`;
       }

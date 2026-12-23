@@ -2,19 +2,19 @@
 
 // =============================================================================
 // Cancelacion/CancelacionServices/CancelacionServices.js
-// Lógica de negocio del módulo Cancelación (CU-017, CU-018, CU-019).
+// Lógica de negocio del módulo Cancelación (CU-020, CU-021, CU-022).
 // No conoce Express ni req/res. Accede a PostgreSQL vía pool.
 // =============================================================================
 
 const pool = require('../../config/db');
 
 // cross-module: Cancelación reutiliza la misma función de transición de estados
-// que usa CU-016 (Pedidos), en lugar de duplicar el UPDATE. Esto garantiza que
+// que usa CU-014 (Pedidos), en lugar de duplicar el UPDATE. Esto garantiza que
 // la validación del diagrama de estados (AGENTS.md §6, regla 8) se aplica igual.
 const { actualizarEstadoPedido } = require('../../Pedidos/PedidosServices/PedidosServices');
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-017 — Solicitar cancelación de un pedido
+// CU-020 — Solicitar cancelación de un pedido
 // Precondición: el pedido pertenece al cliente autenticado y NO está en estado
 // final (entregado / cancelado).
 // Postcondición éxito: se inserta una fila en cancelacion_solicitudes con
@@ -65,7 +65,7 @@ async function solicitarCancelacion(pedidoId, usuarioId, motivo) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-018 — Aprobar solicitud de cancelación (admin)
+// CU-021 — Aprobar solicitud de cancelación (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 async function aprobarCancelacion(solicitudId, adminId) {
   const client = await pool.connect();
@@ -114,7 +114,7 @@ async function aprobarCancelacion(solicitudId, adminId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-019 — Rechazar solicitud de cancelación (admin)
+// CU-022 — Rechazar solicitud de cancelación (admin)
 // ─────────────────────────────────────────────────────────────────────────────
 async function rechazarCancelacion(solicitudId, adminId, motivoRechazo = null) {
   const res = await pool.query(
