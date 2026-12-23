@@ -6,11 +6,21 @@
 // =============================================================================
 
 const DashboardServices = require('../DashboardServices/DashboardServices');
+// cross-module: las ventas salen de los pagos aprobados
+const { obtenerSerieVentas } = require('../../Pagos/PagosServices/PagosServices');
 
 async function getResumen(req, res, next) {
   try {
     const resumen = await DashboardServices.generarResumenDashboard();
     res.json(resumen);
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getVentas(req, res, next) {
+  try {
+    res.json(await obtenerSerieVentas({ meses: Number(req.query.meses), mes: req.query.mes }));
   } catch (error) {
     next(error);
   }
@@ -29,5 +39,6 @@ async function exportarExcel(req, res, next) {
 
 module.exports = {
   getResumen,
+  getVentas,
   exportarExcel
 };

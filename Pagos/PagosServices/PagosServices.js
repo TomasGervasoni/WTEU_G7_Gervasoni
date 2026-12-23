@@ -289,7 +289,9 @@ async function procesarWebhookMP(body) {
     const datos = [pedidoId, estadoInterno, mpPago.transaction_amount, mpPaymentId, status, status_detail];
     const actualizado = await client.query(
       `UPDATE pagos
-       SET estado = $2, monto = $3, mp_payment_id = $4, mp_status = $5, mp_status_detail = $6, actualizado_en = NOW()
+       SET estado = $2::varchar, monto = $3, mp_payment_id = $4, mp_status = $5, mp_status_detail = $6,
+           -- un aviso repetido no cambia la fecha de la venta
+           actualizado_en = CASE WHEN estado = $2::varchar THEN actualizado_en ELSE NOW() END
        WHERE id = (
          SELECT id FROM pagos
          WHERE pedido_id = $1 AND metodo = 'mercadopago' AND (mp_payment_id = $4 OR mp_payment_id IS NULL)
@@ -451,11 +453,14 @@ async function listarPagosPedido(pedidoId, usuarioId) {
 // CU-024 — Ventas para el Dashboard: solo plata cobrada (pagos aprobados),
 // en el mes en que se aprobó el pago
 // ─────────────────────────────────────────────────────────────────────────────
+const FECHA_VENTA = `(actualizado_en AT TIME ZONE 'America/Argentina/Buenos_Aires')`;
+const MES_ACTUAL = `DATE_TRUNC('month', NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')`;
+
 async function obtenerMetricasVentas() {
   const resVentas = await pool.query(`
     SELECT 
-      SUM(CASE WHEN DATE_TRUNC('month', actualizado_en) = DATE_TRUNC('month', NOW()) THEN monto ELSE 0 END) AS ventas_mes_actual,
-      SUM(CASE WHEN DATE_TRUNC('month', actualizado_en) = DATE_TRUNC('month', NOW() - INTERVAL '1 month') THEN monto ELSE 0 END) AS ventas_mes_anterior
+      SUM(CASE WHEN DATE_TRUNC('month', ${FECHA_VENTA}) = ${MES_ACTUAL} THEN monto ELSE 0 END) AS ventas_mes_actual,
+      SUM(CASE WHEN DATE_TRUNC('month', ${FECHA_VENTA}) = ${MES_ACTUAL} - INTERVAL '1 month' THEN monto ELSE 0 END) AS ventas_mes_anterior
     FROM pagos
     WHERE estado = 'aprobado'
   `);
@@ -467,18 +472,37 @@ async function obtenerMetricasVentas() {
     crecimientoVentas = ((ventasMesActual - ventasMesAnterior) / ventasMesAnterior) * 100;
   }
 
-  const resGraficoBarras = await pool.query(`
-    SELECT 
-      TO_CHAR(DATE_TRUNC('month', actualizado_en), 'Mon') AS mes,
-      SUM(monto) AS total_ventas
-    FROM pagos
-    WHERE estado = 'aprobado'
-      AND actualizado_en >= DATE_TRUNC('month', NOW() - INTERVAL '5 months')
-    GROUP BY DATE_TRUNC('month', actualizado_en)
-    ORDER BY DATE_TRUNC('month', actualizado_en) ASC
-  `);
+  return { ventasMesActual, crecimientoVentas };
+}
 
-  return { ventasMesActual, crecimientoVentas, ventasPorMes: resGraficoBarras.rows };
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-025 — Serie del gráfico de ventas: un mes día por día (meses = 1) o los
+// últimos 6 / 12 meses mes por mes. Incluye los días y meses sin ventas.
+// ─────────────────────────────────────────────────────────────────────────────
+async function obtenerSerieVentas({ meses, mes }) {
+  if (![1, 6, 12].includes(meses) || (mes && !/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes))) {
+    const err = new Error('Período inválido');
+    err.status = 400;
+    throw err;
+  }
+  const unidad = meses === 1 ? 'day' : 'month';
+  const res = await pool.query(`
+    WITH fin AS (SELECT COALESCE($1::timestamp, ${MES_ACTUAL}) AS mes),
+    ventas AS (
+      SELECT DATE_TRUNC($3, ${FECHA_VENTA}) AS fecha, SUM(monto) AS total
+      FROM pagos WHERE estado = 'aprobado' GROUP BY 1
+    )
+    SELECT TO_CHAR(s.fecha, 'YYYY-MM-DD') AS fecha, COALESCE(v.total, 0)::float AS total
+    FROM fin
+    CROSS JOIN generate_series(
+      fin.mes - ($2::int - 1) * INTERVAL '1 month',
+      fin.mes + INTERVAL '1 month' - INTERVAL '1 day',
+      ('1 ' || $3)::interval
+    ) AS s(fecha)
+    LEFT JOIN ventas v ON v.fecha = s.fecha
+    ORDER BY s.fecha
+  `, [mes ? `${mes}-01` : null, meses, unidad]);
+  return res.rows;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -506,5 +530,6 @@ module.exports = {
   listarPagos,
   listarPagosPedido,
   obtenerMetricasVentas,
+  obtenerSerieVentas,
   obtenerEficienciaPagos,
 };
