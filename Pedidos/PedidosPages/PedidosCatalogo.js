@@ -68,6 +68,9 @@
         class="text-left text-label-sm font-label-sm px-3 py-2 rounded-lg [overflow-wrap:anywhere] text-on-surface-variant hover:bg-surface-container-low aria-pressed:bg-surface-container-high aria-pressed:text-primary aria-pressed:font-bold">${escHtml(c) || 'Todos los productos'}</button>`).join('');
   }
 
+  // Los productos a consultar se ordenan por el piso de su rango
+  const precioOrden = p => Number(p.precio) || 29000;
+
   function mostrarProductos() {
     const talle = selTalle.value;
     const color = selColor.value;
@@ -77,8 +80,8 @@
       // talle y color tienen que coincidir en la misma variante
       ((!talle && !color) || p.variantes.some(v => (!talle || v.talle === talle) && (!color || v.color === color)))
     );
-    if (orden === 'price-asc')  visibles.sort((a, b) => a.precio - b.precio);
-    if (orden === 'price-desc') visibles.sort((a, b) => b.precio - a.precio);
+    if (orden === 'price-asc')  visibles.sort((a, b) => precioOrden(a) - precioOrden(b));
+    if (orden === 'price-desc') visibles.sort((a, b) => precioOrden(b) - precioOrden(a));
 
     cantidad.textContent = `${visibles.length} producto${visibles.length === 1 ? '' : 's'}`;
     grid.innerHTML = visibles.map(p => tarjetaProductoCatalogo(p, escHtml)).join('') ||

@@ -68,7 +68,7 @@
   function renderizarProducto(p) {
     // Título, precio y descripción
     if (contenedorNombre) contenedorNombre.textContent = p.nombre;
-    if (contenedorPrecio) contenedorPrecio.textContent = `$${Number(p.precio).toFixed(2)}`;
+    if (contenedorPrecio) contenedorPrecio.textContent = esConsulta(p) ? RANGO_CONSULTA : `$${Number(p.precio).toFixed(2)}`;
     if (contenedorDesc) contenedorDesc.textContent = p.descripcion || 'Sin descripción disponible.';
     document.title = `${p.nombre} — TOWN ESTILO URBANO`;
 
@@ -158,8 +158,12 @@
       }
     }
 
-    // Botón "Agregar al carrito"
-    if (btnAgregar) {
+    // Botón "Agregar al carrito" (o WhatsApp si el producto se cotiza)
+    if (btnAgregar && esConsulta(p)) {
+      btnAgregar.nextElementSibling.style.display = 'none'; // "Listo para agregar al carrito"
+      btnAgregar.innerHTML = `<span translate="no" class="material-symbols-outlined text-[18px]">chat</span> Consultar por WhatsApp`;
+      btnAgregar.addEventListener('click', () => window.open(linkWhatsapp(p), '_blank', 'noopener'));
+    } else if (btnAgregar) {
       btnAgregar.addEventListener('click', () => {
         if (!producto) return;
 
