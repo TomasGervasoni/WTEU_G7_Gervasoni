@@ -6,11 +6,10 @@
 // =============================================================================
 
 // Productos que no van al carrito y se conversan por WhatsApp:
-//  - a consultar (precio 0, ej. Uniforme corporativo): se muestra un rango
+//  - con el precio en palabras o un rango (precio 0 y precio_texto, ej. Uniforme corporativo)
 //  - personalizados: el diseño se define con un asesor (misma regla en generarPedido)
-// shortcut: un solo rango para todos, pasar a columnas en productos si alguno necesita otro
-const RANGO_CONSULTA = '$29.000 a $60.000';
 const esConsulta = producto => Number(producto.precio) === 0;
+const textoPrecio = producto => esConsulta(producto) ? producto.precio_texto || 'Consultar' : `$${Number(producto.precio).toFixed(2)}`;
 const esPersonalizado = producto => /personaliz/i.test(`${producto.categoria} ${producto.nombre}`);
 const vaPorWhatsapp = producto => esConsulta(producto) || esPersonalizado(producto);
 const linkWhatsapp = producto =>
@@ -46,7 +45,6 @@ function tarjetaProductoCatalogo(producto, escHtml) {
       ${vaPorWhatsapp(producto) ? `<a href="${linkWhatsapp(producto)}" target="_blank" rel="noopener"
         class="absolute bottom-4 left-4 right-4 bg-primary text-on-primary
                py-2 rounded font-label-sm text-label-sm uppercase tracking-wider
-               lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100 transition-opacity
                flex items-center justify-center gap-2">
         <span translate="no" class="material-symbols-outlined text-[18px]">chat</span>
         WhatsApp
@@ -72,7 +70,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
       ${producto.categoria
         ? `<span class="font-label-sm text-label-sm text-on-surface-variant uppercase [overflow-wrap:anywhere]">${escHtml(producto.categoria)}</span>`
         : ''}
-      <span class="font-headline-md text-headline-md text-primary mt-1">${esConsulta(producto) ? RANGO_CONSULTA : `$${Number(producto.precio).toFixed(2)}`}</span>
+      <span class="font-headline-md text-headline-md text-primary mt-1 [overflow-wrap:anywhere]">${escHtml(textoPrecio(producto))}</span>
     </div>
   </article>`;
 }
@@ -108,7 +106,7 @@ function tarjetaProductoAdmin(producto, escHtml) {
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
           ${activoBadge}
-          <span class="font-headline-md text-headline-md text-primary font-bold">$${Number(producto.precio).toFixed(2)}</span>
+          <span class="font-headline-md text-headline-md text-primary font-bold [overflow-wrap:anywhere]">${escHtml(textoPrecio(producto))}</span>
         </div>
       </div>
       ${producto.descripcion
@@ -116,7 +114,7 @@ function tarjetaProductoAdmin(producto, escHtml) {
         : ''}
       <div class="flex flex-wrap gap-2 mt-3">
         <button class="btn-editar-producto flex items-center gap-1.5 px-3 py-1.5 border border-outline-variant rounded font-label-sm text-label-sm text-on-surface-variant hover:border-primary hover:text-primary transition-colors"
-          data-id="${producto.id}" data-nombre="${escHtml(producto.nombre)}" data-precio="${producto.precio}"
+          data-id="${producto.id}" data-nombre="${escHtml(producto.nombre)}" data-precio="${escHtml(producto.precio_texto || producto.precio)}"
           data-descripcion="${escHtml(producto.descripcion || '')}" data-categoria="${escHtml(producto.categoria || '')}"
           data-tela="${escHtml(producto.tipo_tela || '')}" data-activo="${producto.activo}">
           <span translate="no" class="material-symbols-outlined text-[16px]">edit</span>Editar

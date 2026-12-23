@@ -56,6 +56,7 @@ async function listarProductos(busqueda = '') {
        p.categoria,
        p.tipo_tela,
        p.precio,
+       p.precio_texto,
        p.activo,
        -- Imagen principal
        (SELECT url FROM producto_imagenes
@@ -91,7 +92,7 @@ async function listarProductos(busqueda = '') {
 async function listarProductosAdmin(busqueda = '') {
   const res = await pool.query(
     `SELECT
-       p.id, p.nombre, p.descripcion, p.categoria, p.tipo_tela, p.precio, p.activo,
+       p.id, p.nombre, p.descripcion, p.categoria, p.tipo_tela, p.precio, p.precio_texto, p.activo,
        (SELECT url FROM producto_imagenes
         WHERE producto_id = p.id ORDER BY es_principal DESC, orden, id LIMIT 1) AS imagen_principal,
        (SELECT COUNT(*) FROM producto_imagenes WHERE producto_id = p.id)::int AS total_imagenes,
@@ -111,7 +112,7 @@ async function listarProductosAdmin(busqueda = '') {
 async function obtenerProductoPorId(id) {
   const res = await pool.query(
     `SELECT
-       p.id, p.nombre, p.descripcion, p.categoria, p.tipo_tela, p.precio, p.activo,
+       p.id, p.nombre, p.descripcion, p.categoria, p.tipo_tela, p.precio, p.precio_texto, p.activo,
        COALESCE(
          json_agg(
            json_build_object('id', pv.id, 'color', pv.color, 'talle', pv.talle, 'stock', pv.stock)
@@ -141,7 +142,7 @@ async function obtenerProductoPorId(id) {
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-015 (admin) — Crear producto
 // ─────────────────────────────────────────────────────────────────────────────
-async function crearProducto({ nombre, descripcion, categoria, tipo_tela, precio, colores, talles }) {
+async function crearProducto({ nombre, descripcion, categoria, tipo_tela, precio, precio_texto, colores, talles }) {
   if (!nombre || precio == null) {
     const err = new Error('nombre y precio son obligatorios');
     err.status = 400;
@@ -149,8 +150,8 @@ async function crearProducto({ nombre, descripcion, categoria, tipo_tela, precio
   }
   const res = await pool.query(
     `WITH nuevo AS (
-       INSERT INTO productos (nombre, descripcion, categoria, tipo_tela, precio)
-       VALUES ($1, $2, $3, $4, $5)
+       INSERT INTO productos (nombre, descripcion, categoria, tipo_tela, precio, precio_texto)
+       VALUES ($1, $2, $3, $4, $5, $7)
        RETURNING *
      ), variantes AS (
        INSERT INTO producto_variantes (producto_id, color, talle)
@@ -159,9 +160,18 @@ async function crearProducto({ nombre, descripcion, categoria, tipo_tela, precio
      )
      SELECT * FROM nuevo`,
     [nombre.trim(), descripcion || null, categoria || null, tipo_tela || null, precio,
-     JSON.stringify(armarVariantes(colores, talles))]
+     JSON.stringify(armarVariantes(colores, talles)), validarPrecioTexto(precio, precio_texto)]
   );
   return res.rows[0];
+}
+
+// Precio en palabras o rango: solo con precio 0, para que nadie lo compre online por otro monto
+function validarPrecioTexto(precio, texto) {
+  if (texto == null) return null;
+  if (typeof texto !== 'string' || !texto.trim() || texto.trim().length > 60 || Number(precio) !== 0) {
+    throw Object.assign(new Error('El precio en palabras puede tener hasta 60 letras'), { status: 400 });
+  }
+  return texto.trim();
 }
 
 // Todas las combinaciones de color y talle. Si una de las dos listas está vacía, queda sin completar.
@@ -199,7 +209,8 @@ async function reemplazarVariantes(productoId, variantes) {
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-016 (admin) — Actualizar producto
 // ─────────────────────────────────────────────────────────────────────────────
-async function actualizarProducto(id, { nombre, descripcion, categoria, tipo_tela, precio, activo, colores, talles }) {
+async function actualizarProducto(id, { nombre, descripcion, categoria, tipo_tela, precio, precio_texto, activo, colores, talles }) {
+  const precioTexto = validarPrecioTexto(precio, precio_texto);
   const variantes = (colores || talles) && armarVariantes(colores, talles); // valida antes de guardar nada
   const res = await pool.query(
     `UPDATE productos
@@ -208,12 +219,13 @@ async function actualizarProducto(id, { nombre, descripcion, categoria, tipo_tel
          categoria     = COALESCE($3, categoria),
          tipo_tela     = COALESCE($4, tipo_tela),
          precio        = COALESCE($5, precio),
+         precio_texto  = CASE WHEN $5::numeric IS NULL THEN precio_texto ELSE $8 END,
          activo        = COALESCE($6, activo),
          actualizado_en = NOW()
      WHERE id = $7
      RETURNING *`,
     [nombre || null, descripcion || null, categoria || null, tipo_tela || null,
-     precio ?? null, activo ?? null, id]
+     precio ?? null, activo ?? null, id, precioTexto]
   );
   if (res.rows.length === 0) {
     const err = new Error('Producto no encontrado');

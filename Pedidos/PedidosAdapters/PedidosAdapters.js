@@ -67,8 +67,8 @@ async function detalleProducto(req, res, next) {
 // ─────────────────────────────────────────────────────────────────────────────
 async function crearProductoAdapter(req, res, next) {
   try {
-    const { nombre, descripcion, categoria, tipo_tela, precio, colores, talles } = req.body;
-    const producto = await crearProducto({ nombre, descripcion, categoria, tipo_tela, precio, colores, talles });
+    const { nombre, descripcion, categoria, tipo_tela, precio, precio_texto, colores, talles } = req.body;
+    const producto = await crearProducto({ nombre, descripcion, categoria, tipo_tela, precio, precio_texto, colores, talles });
     return res.status(201).json({ ok: true, mensaje: 'Producto creado', producto });
   } catch (err) { next(err); }
 }
@@ -147,8 +147,8 @@ async function actualizarProductoAdapter(req, res, next) {
   try {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) return res.status(400).json({ ok: false, mensaje: 'ID inválido' });
-    const { nombre, descripcion, categoria, tipo_tela, precio, activo, colores, talles } = req.body;
-    const producto = await actualizarProducto(id, { nombre, descripcion, categoria, tipo_tela, precio, activo, colores, talles });
+    const { nombre, descripcion, categoria, tipo_tela, precio, precio_texto, activo, colores, talles } = req.body;
+    const producto = await actualizarProducto(id, { nombre, descripcion, categoria, tipo_tela, precio, precio_texto, activo, colores, talles });
     return res.status(200).json({ ok: true, mensaje: 'Producto actualizado', producto });
   } catch (err) { next(err); }
 }

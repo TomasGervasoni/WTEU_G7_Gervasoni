@@ -69,7 +69,7 @@
   function renderizarProducto(p) {
     // Título, precio y descripción
     if (contenedorNombre) contenedorNombre.textContent = p.nombre;
-    if (contenedorPrecio) contenedorPrecio.textContent = esConsulta(p) ? RANGO_CONSULTA : `$${Number(p.precio).toFixed(2)}`;
+    if (contenedorPrecio) contenedorPrecio.textContent = textoPrecio(p);
     if (contenedorDesc) contenedorDesc.textContent = p.descripcion || 'Sin descripción disponible.';
     document.title = `${p.nombre} — TOWN ESTILO URBANO`;
 

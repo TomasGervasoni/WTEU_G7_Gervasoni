@@ -50,7 +50,7 @@
         </div>
         <div>
           <label class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Precio *</label>
-          <input id="prodPrecio" type="number" min="0" step="0.01" required class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
+          <input id="prodPrecio" type="text" maxlength="60" required placeholder="29000, Consultar o $29.000 a $60.000" class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
         </div>
         <div class="grid grid-cols-2 gap-x-4 gap-y-1">
           <div>
@@ -104,6 +104,15 @@
     inputColores.value = unicos('color');
     inputTalles.value  = unicos('talle');
     variantesAlAbrir   = variantesEscritas();
+  }
+
+  // Un número es el precio; cualquier otra cosa ("Consultar", "$29.000 a $60.000") se muestra tal cual
+  function leerPrecio(escrito) {
+    const texto = escrito.trim();
+    const n = texto.replace(/[$\s]/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(n)) return { precio: Number(n.replace(/\./g, '').replace(',', '.')) }; // 29.000,50
+    if (/^\d+([.,]\d{1,2})?$/.test(n)) return { precio: Number(n.replace(',', '.')) };
+    return { precio: 0, precio_texto: texto };
   }
 
   function setModalEditar(prod) {
@@ -347,7 +356,7 @@
       descripcion: document.getElementById('prodDescripcion').value.trim() || null,
       categoria:   document.getElementById('prodCategoria').value.trim() || null,
       tipo_tela:   document.getElementById('prodTela').value.trim() || null,
-      precio:      parseFloat(document.getElementById('prodPrecio').value),
+      ...leerPrecio(document.getElementById('prodPrecio').value),
     };
     // Solo si las tocó, para no rearmar las que ya estaban
     if (variantesEscritas() !== variantesAlAbrir) {
