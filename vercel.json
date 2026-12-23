@@ -5,5 +5,11 @@
       "destination": "/Seguridad/SeguridadPages/SeguridadLogin.html",
       "permanent": false
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    }
   ]
 }
