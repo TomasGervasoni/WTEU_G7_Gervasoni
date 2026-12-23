@@ -158,10 +158,11 @@
       }
     }
 
-    // Botón "Agregar al carrito" (o WhatsApp si el producto se cotiza)
-    if (btnAgregar && esConsulta(p)) {
-      btnAgregar.nextElementSibling.style.display = 'none'; // "Listo para agregar al carrito"
-      btnAgregar.innerHTML = `<span translate="no" class="material-symbols-outlined text-[18px]">chat</span> Consultar por WhatsApp`;
+    // Botón "Agregar al carrito" (o WhatsApp si se cotiza o se personaliza)
+    if (btnAgregar && vaPorWhatsapp(p)) {
+      document.getElementById('productoOpciones').innerHTML =
+        '<p class="text-body-md font-body-md text-on-surface-variant">Escribinos y un asesor te ayuda a definir el diseño, el color y el talle.</p>';
+      btnAgregar.innerHTML = `<span translate="no" class="material-symbols-outlined text-[18px]">chat</span> Conversar por WhatsApp`;
       btnAgregar.addEventListener('click', () => window.open(linkWhatsapp(p), '_blank', 'noopener'));
     } else if (btnAgregar) {
       btnAgregar.addEventListener('click', () => {
@@ -219,7 +220,7 @@
       'blanco': '#ffffff', 'white': '#ffffff', 'chalk white': '#ffffff',
       'gris': '#888', 'grey': '#888', 'gray': '#888', 'concrete grey': '#888',
       'rojo': '#dc2626', 'red': '#dc2626',
-      'azul': '#2563eb', 'blue': '#2563eb',
+      'azul': '#2563eb', 'blue': '#2563eb', 'azul-marino': '#1e2a4a', 'melange': '#b5b5b5',
       'verde': '#16a34a', 'green': '#16a34a',
     };
     return map[nombre.toLowerCase()] || '#eceef0';

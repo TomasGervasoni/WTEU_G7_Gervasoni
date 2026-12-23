@@ -69,6 +69,14 @@
     });
   };
 
+  // Cierra un modal al tocar el fondo. El toque tiene que empezar en el fondo: si se
+  // selecciona texto adentro y se suelta afuera, no se cierra.
+  window.cerrarAlTocarFuera = function (modal, cerrar) {
+    let empezoAfuera = false;
+    modal.addEventListener('pointerdown', e => { empezoAfuera = e.target === modal; });
+    modal.addEventListener('click', e => { if (empezoAfuera && e.target === modal) cerrar(); });
+  };
+
   // Helper global para cerrar sesión (admin y cliente)
   window.cerrarSesionAdmin = async function(event) {
     if (event) event.preventDefault();

@@ -101,6 +101,7 @@
   // ── Helpers de visibilidad de modales ─────────────────────────────────────
   function abrirModal(el)  { el.style.cssText = ''; }   // quita el display:none!important
   function cerrarModal(el) { el.style.cssText = 'display:none!important'; }
+  [modalEditar, modalAlta].forEach(m => window.cerrarAlTocarFuera(m, () => cerrarModal(m)));
 
   // ── Drawer — funciones expuestas globalmente (el Stitch usa onclick="...") ─
   window.toggleDrawer = function (e) {

@@ -49,6 +49,7 @@
   const selColor   = document.getElementById('filtroColor');
   const categorias = document.getElementById('filtroCategorias');
   const cantidad   = document.getElementById('cantidadProductos');
+  const buscador   = document.getElementById('buscarProductos');
 
   let productos = [];
   let categoria = '';
@@ -73,12 +74,17 @@
   // Los productos a consultar se ordenan por el piso de su rango
   const precioOrden = p => Number(p.precio) || 29000;
 
+  // Misma búsqueda que en el panel: palabras en cualquier orden y sin importar acentos
+  const sinAcentos = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
   function mostrarProductos() {
+    const palabras = sinAcentos(buscador.value).split(/\s+/).filter(Boolean);
     const talle = selTalle.value;
     const color = selColor.value;
     const orden = selectSort.value;
     const visibles = productos.filter(p =>
       (!categoria || p.categoria === categoria) &&
+      palabras.every(palabra => sinAcentos(`${p.nombre} ${p.categoria || ''}`).includes(palabra)) &&
       // talle y color tienen que coincidir en la misma variante
       ((!talle && !color) || p.variantes.some(v => (!talle || v.talle === talle) && (!color || v.color === color)))
     );
@@ -185,6 +191,7 @@
 
   // Ordenar y filtrar sin recargar la API
   [selectSort, selTalle, selColor].forEach(s => s.addEventListener('change', mostrarProductos));
+  buscador.addEventListener('input', mostrarProductos);
   categorias.addEventListener('click', e => {
     const btn = e.target.closest('button');
     if (!btn) return;
