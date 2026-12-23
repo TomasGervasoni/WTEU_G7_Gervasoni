@@ -241,78 +241,37 @@ async function eliminarImagenProducto(productoId, imagenId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-012 — Guardar carrito temporal en el servidore
+// CU-012 — Carrito guardado en la cuenta del usuario
 // El carrito del visitante vive en localStorage del browser.
-// Al loguearse, el frontend hace pullFromServer: trae el carrito guardado
-// en sesiones anteriores (si existe) y LO PISA con lo que ya tiene en local.
-// NO se hace push del localStorage al servidor (ese es el bug a evitar).
-//
-// Nota: en esta versión el carrito del servidor actúa como "recuperación
-// de sesión previa". El carrito activo se mantiene siempre en localStorage.
+// El navegador trabaja con su copia y la sincroniza con la cuenta (config/config.js),
+// así el cliente ve el mismo carrito en cualquier dispositivo. Se guarda solo qué eligió:
+// nombre, precio e imagen salen siempre del producto.
 // ─────────────────────────────────────────────────────────────────────────────
-
-// Guardar carrito del usuario (llamado al hacer checkout o al sincronizar)
 async function guardarCarritoUsuario(usuarioId, items) {
-  // Usamos la tabla pedidos con estado especial '__carrito__' como tabla de
-  // carrito persistente. Alternativa limpia sin tabla extra.
-  // Si existe un carrito previo lo reemplazamos.
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
+  const carrito = items.map(i => ({
+    producto_id: Number(i?.producto_id), cantidad: Number(i?.cantidad), color: i?.color || null, talle: i?.talle || null,
+  }));
+  const valido = carrito.length <= 100 && carrito.every(i =>
+    [i.producto_id, i.cantidad].every(n => Number.isInteger(n) && n > 0 && n < 2 ** 31) &&
+    [i.color, i.talle].every(t => t === null || (typeof t === 'string' && t.length <= 50)));
+  if (!valido) throw Object.assign(new Error('Carrito inválido'), { status: 400 });
 
-    // Eliminar carrito previo si existe
-    const prev = await client.query(
-      `SELECT id FROM pedidos WHERE usuario_id = $1 AND estado = '__carrito__'`,
-      [usuarioId]
-    );
-    if (prev.rows.length > 0) {
-      await client.query('DELETE FROM pedidos WHERE id = $1', [prev.rows[0].id]);
-    }
-
-    if (!items || items.length === 0) {
-      await client.query('COMMIT');
-      return;
-    }
-
-    // Calcular total
-    const total = items.reduce((s, i) => s + (Number(i.precio_unitario) * Number(i.cantidad)), 0);
-
-    const pedidoRes = await client.query(
-      `INSERT INTO pedidos (usuario_id, nombre_cliente, estado, total)
-       VALUES ($1, '__carrito__', '__carrito__', $2)
-       RETURNING id`,
-      [usuarioId, total]
-    );
-    const pedidoId = pedidoRes.rows[0].id;
-
-    for (const item of items) {
-      await client.query(
-        `INSERT INTO pedido_items
-           (pedido_id, producto_id, nombre_producto, imagen_url, color, talle, precio_unitario, cantidad, subtotal)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-        [pedidoId, item.producto_id || null, item.nombre_producto,
-         item.imagen_url || null, item.color || null, item.talle || null,
-         item.precio_unitario, item.cantidad,
-         Number(item.precio_unitario) * Number(item.cantidad)]
-      );
-    }
-
-    await client.query('COMMIT');
-  } catch (e) {
-    await client.query('ROLLBACK');
-    throw e;
-  } finally {
-    client.release();
-  }
+  await pool.query(`UPDATE usuarios SET carrito = $1 WHERE id = $2`, [JSON.stringify(carrito), usuarioId]);
 }
 
-// Obtener carrito guardado del usuario (pullFromServer — CU-012)
 async function obtenerCarritoUsuario(usuarioId) {
   const res = await pool.query(
-    `SELECT pi.*
-     FROM pedido_items pi
-     JOIN pedidos p ON p.id = pi.pedido_id
-     WHERE p.usuario_id = $1 AND p.estado = '__carrito__'`,
+    `SELECT p.id AS producto_id, p.nombre AS nombre_producto, p.precio::float AS precio_unitario,
+            c.color, c.talle, c.cantidad,
+            (SELECT url FROM producto_imagenes
+             WHERE producto_id = p.id ORDER BY es_principal DESC, orden, id LIMIT 1) AS imagen_url
+     FROM usuarios u
+     CROSS JOIN LATERAL ROWS FROM (
+       jsonb_to_recordset(u.carrito) AS (producto_id INT, color TEXT, talle TEXT, cantidad INT)
+     ) WITH ORDINALITY AS c(producto_id, color, talle, cantidad, orden)
+     JOIN productos p ON p.id = c.producto_id AND p.activo
+     WHERE u.id = $1
+     ORDER BY c.orden`,
     [usuarioId]
   );
   return res.rows;
@@ -417,11 +376,8 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
       );
     }
 
-    // Eliminar carrito temporal del servidor (solo si el COMMIT tiene éxito)
-    await client.query(
-      `DELETE FROM pedidos WHERE usuario_id = $1 AND estado = '__carrito__'`,
-      [usuarioId]
-    );
+    // La compra vacía el carrito de la cuenta (la carga manual de un admin no es su compra)
+    if (!ventaManual) await client.query(`UPDATE usuarios SET carrito = '[]' WHERE id = $1`, [usuarioId]);
 
     await client.query('COMMIT');
     return { pedidoId, total };

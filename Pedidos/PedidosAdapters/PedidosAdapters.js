@@ -154,9 +154,7 @@ async function actualizarProductoAdapter(req, res, next) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CU-012 — GET /api/v1/pedidos/carrito — Obtener carrito del usuario (pullFromServer)
-// Requiere autenticación. El frontend llama esto al loguearse para recuperar
-// el carrito de la última sesión — NO para sobreescribir el localStorage.
+// CU-012 — GET /api/v1/pedidos/carrito — Carrito guardado en la cuenta
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerCarrito(req, res, next) {
   try {
@@ -167,7 +165,7 @@ async function obtenerCarrito(req, res, next) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-012 — POST /api/v1/pedidos/carrito — Guardar carrito del usuario en el servidor
-// Body: { items: [{ producto_id, nombre_producto, imagen_url, color, talle, precio_unitario, cantidad }] }
+// Body: { items: [{ producto_id, color, talle, cantidad }] }
 // ─────────────────────────────────────────────────────────────────────────────
 async function guardarCarrito(req, res, next) {
   try {

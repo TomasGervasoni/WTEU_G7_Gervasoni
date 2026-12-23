@@ -1,7 +1,7 @@
 // =============================================================================
 // Pedidos/PedidosPages/PedidosCarrito.js
 // JS de página — CU-012 (gestión del carrito) + navegación al checkout.
-// Toda la lógica del carrito vive en localStorage.
+// Trabaja sobre la copia del navegador; config.js la sincroniza con la cuenta.
 // =============================================================================
 
 (function () {
@@ -23,6 +23,7 @@
   function saveCarrito(items) {
     localStorage.setItem(CARRITO_KEY, JSON.stringify(items));
     window.actualizarBadgeCarrito();
+    window.guardarCarritoEnCuenta();
     renderizarCarrito();
   }
 
@@ -159,4 +160,5 @@
 
   // ── Carga inicial ─────────────────────────────────────────────────────────
   renderizarCarrito();
+  window.addEventListener('carrito-sincronizado', renderizarCarrito);
 })();
