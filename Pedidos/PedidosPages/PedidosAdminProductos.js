@@ -53,13 +53,14 @@
           <input id="prodPrecio" type="number" min="0" step="0.01" required class="w-full border border-outline-variant px-3 py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
         </div>
         <!-- Editor multimedia estilo Shopify -->
-        <div class="border-t border-outline-variant pt-4 mt-4">
+        <div id="modalImagenesZona" class="border-t border-outline-variant pt-4 mt-4 rounded-md">
           <div class="flex justify-between items-center mb-2">
             <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Imágenes / Multimedia</label>
             <span id="modalImagenEstado" class="text-xs text-secondary font-medium"></span>
           </div>
           <div id="modalImagenesGrid" class="grid grid-cols-4 gap-3"></div>
-          <input type="file" id="inputModalSubirImagen" accept="image/*" class="hidden">
+          <p class="mt-2 text-xs text-on-surface-variant">Arrastrá fotos desde una carpeta hasta acá. Mové las miniaturas para ordenarlas: la primera es la principal.</p>
+          <input type="file" id="inputModalSubirImagen" accept="image/jpeg,image/png,image/webp" multiple class="hidden">
         </div>
         <div id="prodErrorModal" class="p-3 bg-error-container text-on-error-container text-sm rounded-sm" style="display:none"></div>
         <div class="flex gap-3 pt-2">
@@ -135,13 +136,13 @@
       }
 
       const htmlMiniaturas = imagenes.map((img, idx) => {
-        const esPrincipal = img.es_principal || idx === 0;
+        const esPrincipal = idx === 0;
         const imgUrl = img.url || 'https://placehold.co/120x120/eceef0/45464c?text=Sin+imagen';
         return `
-          <div class="aspect-square relative group rounded-md overflow-hidden border border-outline-variant bg-surface-container-lowest shadow-sm" data-id="${img.id || ''}">
-            <img src="${escHtml(imgUrl)}" alt="Producto imagen" class="w-full h-full object-cover">
+          <div class="miniatura aspect-square relative group rounded-md overflow-hidden border border-outline-variant bg-surface-container-lowest shadow-sm cursor-move" draggable="true" tabindex="0" data-id="${img.id}" aria-label="Foto ${idx + 1} de ${imagenes.length}. Flechas izquierda y derecha para moverla">
+            <img src="${escHtml(imgUrl)}" alt="" draggable="false" class="w-full h-full object-cover">
             ${esPrincipal ? '<span class="absolute top-1.5 left-1.5 bg-primary text-on-primary text-[9px] font-bold px-1.5 py-0.5 rounded shadow">PRINCIPAL</span>' : ''}
-            <div class="group-hover:opacity-100 opacity-0 transition-opacity absolute inset-0 bg-black/50 flex items-center justify-center gap-2">
+            <div class="group-hover:opacity-100 group-focus-within:opacity-100 opacity-0 transition-opacity absolute inset-0 bg-black/50 flex items-center justify-center gap-2">
               <button type="button" class="btn-eliminar-modal-imagen bg-error text-on-error p-1.5 rounded-full hover:scale-110 transition-transform shadow-md flex items-center justify-center" data-img-id="${img.id || ''}" data-prod-id="${prodId}" title="Eliminar imagen">
                 <span translate="no" class="material-symbols-outlined text-[16px]">delete</span>
               </button>
@@ -153,7 +154,7 @@
       const htmlBotonAgregar = `
         <div id="btnModalAgregarImagen" class="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-outline-variant hover:border-primary hover:bg-surface-variant/30 rounded-md cursor-pointer transition-all text-on-surface-variant hover:text-primary" title="Subir nueva imagen">
           <span translate="no" class="material-symbols-outlined text-[24px] mb-0.5">add_photo_alternate</span>
-          <span class="text-[10px] font-semibold text-center leading-tight">Agregar imagen</span>
+          <span class="text-[10px] font-semibold text-center leading-tight">Agregar o soltar fotos</span>
         </div>
       `;
 
@@ -187,38 +188,7 @@
         });
       });
 
-      // Listener: agregar imagen
-      const btnAdd = document.getElementById('btnModalAgregarImagen');
-      const fileInput = document.getElementById('inputModalSubirImagen');
-      if (btnAdd && fileInput) {
-        btnAdd.addEventListener('click', () => fileInput.click());
-        fileInput.onchange = async (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-
-          const formData = new FormData();
-          formData.append('imagen', file);
-
-          btnAdd.innerHTML = '<span translate="no" class="material-symbols-outlined animate-spin text-[24px]">progress_activity</span><span class="text-[10px] mt-1">Subiendo...</span>';
-
-          try {
-            const resUp = await fetch(`${window.API_URL}/api/v1/pedidos/admin/productos/${prodId}/imagenes`, {
-              method: 'POST',
-              credentials: 'include',
-              body: formData
-            });
-            const dataUp = await resUp.json();
-            if (!resUp.ok) throw new Error(dataUp.mensaje || 'Error al subir imagen');
-
-            fileInput.value = '';
-            await cargarImagenesModal(prodId);
-            await cargarProductos(inputBusqueda?.value || '');
-          } catch (err) {
-            alert('Error al subir imagen: ' + err.message);
-            await cargarImagenesModal(prodId);
-          }
-        };
-      }
+      document.getElementById('btnModalAgregarImagen').addEventListener('click', () => inputImagen.click());
 
     } catch (err) {
       console.error('[Editor imágenes modal]', err);
@@ -229,6 +199,115 @@
       grid.innerHTML = '<div class="col-span-4 py-4 text-center text-error text-xs">' + escHtml(err.message) + '</div>';
     }
   }
+
+  // ── Subir fotos: con el selector o arrastrándolas desde una carpeta ───────
+  const zonaImagenes = document.getElementById('modalImagenesZona');
+  const gridImagenes = document.getElementById('modalImagenesGrid');
+  const inputImagen  = document.getElementById('inputModalSubirImagen');
+  const prodIdActual = () => document.getElementById('prodId').value;
+
+  async function subirImagenes(files) {
+    const prodId = prodIdActual();
+    if (!prodId || files.length === 0) return;
+    const estado  = document.getElementById('modalImagenEstado');
+    const errores = [];
+
+    // De a una, para que queden en el orden en que se soltaron
+    for (const [i, file] of files.entries()) {
+      estado.textContent = `Subiendo ${i + 1} de ${files.length}...`;
+      try {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('tiene que ser JPG, PNG o WebP');
+        if (file.size > 4 * 1024 * 1024) throw new Error('supera los 4 MB');
+        const formData = new FormData();
+        formData.append('imagen', file);
+        const resp = await fetch(`${window.API_URL}/api/v1/pedidos/admin/productos/${prodId}/imagenes`, {
+          method: 'POST', credentials: 'include', body: formData,
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.mensaje || 'no se pudo subir');
+      } catch (err) {
+        errores.push(`${file.name}: ${err.message}`);
+      }
+    }
+    if (prodIdActual() === prodId) await cargarImagenesModal(prodId);
+    await cargarProductos(inputBusqueda?.value || '');
+    if (errores.length) alert('No se subieron:\n' + errores.join('\n'));
+  }
+
+  inputImagen.addEventListener('change', () => {
+    const files = [...inputImagen.files];
+    inputImagen.value = '';
+    subirImagenes(files);
+  });
+
+  // ── Ordenar fotos con el mouse (o con las flechas del teclado) ────────────
+  let arrastrada = null;
+
+  async function guardarOrden() {
+    const prodId = prodIdActual();
+    const ids = [...gridImagenes.querySelectorAll('.miniatura')].map(m => Number(m.dataset.id));
+    try {
+      const resp = await fetch(`${window.API_URL}/api/v1/pedidos/admin/productos/${prodId}/imagenes/orden`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.mensaje || 'Error al guardar');
+    } catch (err) {
+      alert('No se guardó el orden: ' + err.message);
+    }
+    if (prodIdActual() === prodId) await cargarImagenesModal(prodId);
+    await cargarProductos(inputBusqueda?.value || '');
+  }
+
+  // Pone `mini` en el lugar que ocupa `destino`
+  function moverMiniatura(mini, destino) {
+    const minis = [...gridImagenes.querySelectorAll('.miniatura')];
+    destino[minis.indexOf(mini) < minis.indexOf(destino) ? 'after' : 'before'](mini);
+  }
+
+  gridImagenes.addEventListener('dragstart', e => {
+    arrastrada = e.target.closest('.miniatura');
+    if (!arrastrada) return;
+    e.dataTransfer.effectAllowed = 'move';
+    arrastrada.dataset.orden = [...gridImagenes.children].indexOf(arrastrada);
+    arrastrada.classList.add('opacity-40');
+  });
+  gridImagenes.addEventListener('dragenter', e => {
+    const destino = e.target.closest('.miniatura');
+    if (arrastrada && destino && destino !== arrastrada) moverMiniatura(arrastrada, destino);
+  });
+  gridImagenes.addEventListener('dragend', () => {
+    if (!arrastrada) return;
+    const mini = arrastrada;
+    arrastrada = null;
+    mini.classList.remove('opacity-40');
+    if ([...gridImagenes.children].indexOf(mini) !== Number(mini.dataset.orden)) guardarOrden();
+  });
+  gridImagenes.addEventListener('keydown', async e => {
+    if (!e.target.matches('.miniatura') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    const destino = e.key === 'ArrowLeft' ? e.target.previousElementSibling : e.target.nextElementSibling;
+    if (!destino?.matches('.miniatura')) return;
+    const { id } = e.target.dataset;
+    moverMiniatura(e.target, destino);
+    await guardarOrden();
+    gridImagenes.querySelector(`.miniatura[data-id="${id}"]`)?.focus();
+  });
+
+  // En todo el modal se evita que el navegador abra el archivo si se suelta fuera de la zona
+  const marcarZona = activa => zonaImagenes.classList.toggle('bg-secondary-fixed/30', activa);
+  modalProducto.addEventListener('dragover', e => {
+    e.preventDefault();
+    marcarZona(!arrastrada && Boolean(prodIdActual()) && zonaImagenes.contains(e.target));
+  });
+  modalProducto.addEventListener('dragleave', e => { if (!modalProducto.contains(e.relatedTarget)) marcarZona(false); });
+  modalProducto.addEventListener('drop', e => {
+    e.preventDefault();
+    marcarZona(false);
+    if (!arrastrada && zonaImagenes.contains(e.target)) subirImagenes([...e.dataTransfer.files]);
+  });
 
   // ── Submit del form (crear o editar) ──────────────────────────────────────
   document.getElementById('formProducto')?.addEventListener('submit', async (e) => {

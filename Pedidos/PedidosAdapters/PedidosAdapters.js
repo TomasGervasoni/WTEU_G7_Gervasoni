@@ -23,6 +23,7 @@ const {
   TRANSICIONES_VALIDAS,
   agregarImagenProducto,
   eliminarImagenProducto,
+  ordenarImagenesProducto,
 } = require('../PedidosServices/PedidosServices');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -95,6 +96,24 @@ async function subirImagenProducto(req, res, next) {
   } catch (err) {
     next(err);
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PUT /api/v1/pedidos/admin/productos/:id/imagenes/orden — Ordenar imágenes
+// Body: { ids: [3, 1, 2] } — la primera queda como principal
+// ─────────────────────────────────────────────────────────────────────────────
+async function ordenarImagenesAdapter(req, res, next) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { ids } = req.body;
+    if (isNaN(id) || !Array.isArray(ids) || ids.length === 0 || !ids.every(Number.isInteger)) {
+      return res.status(400).json({ ok: false, mensaje: 'Orden de imágenes inválido' });
+    }
+    if (!await ordenarImagenesProducto(id, ids)) {
+      return res.status(404).json({ ok: false, mensaje: 'Imagen no encontrada' });
+    }
+    return res.status(200).json({ ok: true, mensaje: 'Orden guardado' });
+  } catch (err) { next(err); }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -254,4 +273,5 @@ module.exports = {
   listadoAdmin,
   cambiarEstado,
   eliminarImagenProductoAdapter,
+  ordenarImagenesAdapter,
 };
