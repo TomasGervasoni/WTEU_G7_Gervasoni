@@ -5,13 +5,16 @@
 // NO hace fetch ni accede al DOM directamente — solo genera HTML string.
 // =============================================================================
 
-// Productos a consultar (precio 0, ej. Uniforme corporativo): se muestra un rango
-// y se cotizan por WhatsApp en lugar de ir al carrito.
+// Productos que no van al carrito y se conversan por WhatsApp:
+//  - a consultar (precio 0, ej. Uniforme corporativo): se muestra un rango
+//  - personalizados: el diseño se define con un asesor (misma regla en generarPedido)
 // shortcut: un solo rango para todos, pasar a columnas en productos si alguno necesita otro
 const RANGO_CONSULTA = '$29.000 a $60.000';
 const esConsulta = producto => Number(producto.precio) === 0;
+const esPersonalizado = producto => /personaliz/i.test(`${producto.categoria} ${producto.nombre}`);
+const vaPorWhatsapp = producto => esConsulta(producto) || esPersonalizado(producto);
 const linkWhatsapp = producto =>
-  `https://wa.me/5493521410753?text=${encodeURIComponent(`Hola, quiero consultar por: ${producto.nombre}`)}`;
+  `https://wa.me/5493521410753?text=${encodeURIComponent(`Hola, quiero ${esPersonalizado(producto) ? 'personalizar' : 'consultar por'}: ${producto.nombre}`)}`;
 
 /**
  * Genera el HTML de una tarjeta de producto para el catálogo público.
@@ -40,7 +43,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
           <span class="text-white font-label-sm text-label-sm uppercase tracking-widest">Sin stock</span>
         </div>` : ''}
       </a>
-      ${esConsulta(producto) ? `<a href="${linkWhatsapp(producto)}" target="_blank" rel="noopener"
+      ${vaPorWhatsapp(producto) ? `<a href="${linkWhatsapp(producto)}" target="_blank" rel="noopener"
         class="absolute bottom-4 left-4 right-4 bg-primary text-on-primary
                py-2 rounded font-label-sm text-label-sm uppercase tracking-wider
                lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100 transition-opacity

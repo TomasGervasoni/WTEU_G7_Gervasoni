@@ -76,6 +76,7 @@
 
   function abrirModal()  { modalProducto.style.cssText = ''; }
   function cerrarModal() { modalProducto.style.cssText = 'display:none!important'; }
+  window.cerrarAlTocarFuera(modalProducto, cerrarModal);
 
   document.getElementById('btnCerrarModalProducto')?.addEventListener('click', cerrarModal);
   document.getElementById('btnCancelarModalProducto')?.addEventListener('click', cerrarModal);
@@ -354,6 +355,7 @@
   // ── CU-011 admin — Cargar y renderizar productos ──────────────────────────
   async function cargarProductos(busqueda = '') {
     if (!listaProductos) return;
+    const carga = cargarProductos.ultima = {}; // si se siguió escribiendo, esta respuesta se descarta
     listaProductos.innerHTML = `<p class="py-16 text-center text-on-surface-variant font-label-sm animate-pulse">Cargando productos...</p>`;
 
     try {
@@ -366,6 +368,7 @@
       }
 
       const data = await resp.json();
+      if (cargarProductos.ultima !== carga) return;
       if (!resp.ok) throw new Error(data.mensaje || 'Error al cargar productos');
       const productos = data.productos || [];
 

@@ -27,14 +27,18 @@ const TRANSICIONES_VALIDAS = {
   cancelado:      [],   // estado final
 };
 
+// Búsqueda de productos: cada palabra puede estar en cualquier parte del nombre o la
+// categoría, en cualquier orden y sin importar acentos ("dama remera", "basica").
+const TEXTO_PRODUCTO = `TRANSLATE(LOWER(p.nombre || ' ' || COALESCE(p.categoria, '')), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunaeiouun')`;
+const palabrasBuscadas = busqueda => busqueda.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().split(/\s+/).filter(Boolean).map(palabra => `%${palabra}%`);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-011 — Visualizar catálogo de productos
 // Retorna productos activos con sus variantes e imagen principal.
-// Acepta filtro de texto opcional (búsqueda por nombre).
+// Acepta filtro de texto opcional (búsqueda por nombre o categoría).
 // ─────────────────────────────────────────────────────────────────────────────
 async function listarProductos(busqueda = '') {
-  const termino = busqueda.trim() ? `%${busqueda.trim()}%` : null;
-
   const res = await pool.query(
     `SELECT
        p.id,
@@ -63,10 +67,10 @@ async function listarProductos(busqueda = '') {
      FROM productos p
      LEFT JOIN producto_variantes pv ON pv.producto_id = p.id
      WHERE p.activo = true
-       AND ($1::text IS NULL OR p.nombre ILIKE $1)
+       AND ${TEXTO_PRODUCTO} LIKE ALL($1::text[])
      GROUP BY p.id
      ORDER BY p.creado_en DESC`,
-    [termino]
+    [palabrasBuscadas(busqueda)]
   );
   return res.rows;
 }
@@ -76,8 +80,6 @@ async function listarProductos(busqueda = '') {
 // Usado en PedidosAdminProductos.html para gestión de productos.
 // ─────────────────────────────────────────────────────────────────────────────
 async function listarProductosAdmin(busqueda = '') {
-  const termino = busqueda.trim() ? `%${busqueda.trim()}%` : null;
-
   const res = await pool.query(
     `SELECT
        p.id, p.nombre, p.descripcion, p.categoria, p.tipo_tela, p.precio, p.activo,
@@ -85,9 +87,9 @@ async function listarProductosAdmin(busqueda = '') {
         WHERE producto_id = p.id ORDER BY es_principal DESC, orden, id LIMIT 1) AS imagen_principal,
        (SELECT COUNT(*) FROM producto_imagenes WHERE producto_id = p.id)::int AS total_imagenes
      FROM productos p
-     WHERE ($1::text IS NULL OR p.nombre ILIKE $1)
+     WHERE ${TEXTO_PRODUCTO} LIKE ALL($1::text[])
      ORDER BY p.creado_en DESC`,
-    [termino]
+    [palabrasBuscadas(busqueda)]
   );
   return res.rows;
 }
@@ -339,7 +341,7 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
     const lineas = [];
     for (const item of items) {
       const prodRes = await client.query(
-        `SELECT p.id, p.nombre, p.precio, p.activo,
+        `SELECT p.id, p.nombre, p.categoria, p.precio, p.activo,
                 COUNT(pv.color) > 0 AND NOT COALESCE(BOOL_OR(pv.color = $2), false) AS falta_color,
                 COUNT(pv.talle) > 0 AND NOT COALESCE(BOOL_OR(pv.talle = $3), false) AS falta_talle
          FROM productos p
@@ -353,6 +355,10 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
       const cantidad = Number(item.cantidad);
       if (!prod?.activo || !(precio > 0)) {
         throw Object.assign(new Error(`Producto "${item.nombre_producto || item.producto_id}" no disponible para compra online`), { status: 400 });
+      }
+      // Misma regla que esPersonalizado en PedidosProductoCard.js
+      if (/personaliz/i.test(`${prod.categoria} ${prod.nombre}`)) {
+        throw Object.assign(new Error(`"${prod.nombre}" es personalizado y se coordina por WhatsApp. Sacalo del carrito para seguir.`), { status: 400 });
       }
       if (prod.falta_color || prod.falta_talle) {
         throw Object.assign(new Error(`Falta elegir color o talle en "${prod.nombre}". Sacalo del carrito y volvé a agregarlo.`), { status: 400 });
