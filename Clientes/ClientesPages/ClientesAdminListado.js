@@ -177,7 +177,7 @@
           day: '2-digit', month: 'short', year: 'numeric'
         });
         const badgeClase = badgeEstado(p.estado);
-        const items = p.cantidad_items === 1 ? '1 ítem' : `${p.cantidad_items} ítems`;
+        const items = p.items.length === 1 ? '1 ítem' : `${p.items.length} ítems`;
         return `
         <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm">
           <div class="flex justify-between items-start mb-3 border-b border-outline-variant pb-3">
