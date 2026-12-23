@@ -8,16 +8,18 @@
 
 const { obtenerMetricasPedidos, listarPedidosAdmin } = require('../../Pedidos/PedidosServices/PedidosServices');
 const { obtenerMetricasClientes } = require('../../Clientes/ClientesServices/ClientesServices');
-const { obtenerEficienciaPagos } = require('../../Pagos/PagosServices/PagosServices');
+const { obtenerEficienciaPagos, obtenerMetricasVentas } = require('../../Pagos/PagosServices/PagosServices');
 const ExcelJS = require('exceljs');
 
 async function generarResumenDashboard() {
   const metricasPedidos = await obtenerMetricasPedidos();
+  const metricasVentas = await obtenerMetricasVentas();
   const clientesTotales = await obtenerMetricasClientes();
   const eficienciaPagos = await obtenerEficienciaPagos();
 
   return {
     ...metricasPedidos,
+    ...metricasVentas,
     clientesTotales,
     eficienciaPagos
   };
