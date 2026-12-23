@@ -427,6 +427,40 @@ async function listarPagosPedido(pedidoId, usuarioId) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// CU-024 — Ventas para el Dashboard: solo plata cobrada (pagos aprobados),
+// en el mes en que se aprobó el pago
+// ─────────────────────────────────────────────────────────────────────────────
+async function obtenerMetricasVentas() {
+  const resVentas = await pool.query(`
+    SELECT 
+      SUM(CASE WHEN DATE_TRUNC('month', actualizado_en) = DATE_TRUNC('month', NOW()) THEN monto ELSE 0 END) AS ventas_mes_actual,
+      SUM(CASE WHEN DATE_TRUNC('month', actualizado_en) = DATE_TRUNC('month', NOW() - INTERVAL '1 month') THEN monto ELSE 0 END) AS ventas_mes_anterior
+    FROM pagos
+    WHERE estado = 'aprobado'
+  `);
+  
+  const ventasMesActual = parseFloat(resVentas.rows[0].ventas_mes_actual || 0);
+  const ventasMesAnterior = parseFloat(resVentas.rows[0].ventas_mes_anterior || 0);
+  let crecimientoVentas = 0;
+  if (ventasMesAnterior > 0) {
+    crecimientoVentas = ((ventasMesActual - ventasMesAnterior) / ventasMesAnterior) * 100;
+  }
+
+  const resGraficoBarras = await pool.query(`
+    SELECT 
+      TO_CHAR(DATE_TRUNC('month', actualizado_en), 'Mon') AS mes,
+      SUM(monto) AS total_ventas
+    FROM pagos
+    WHERE estado = 'aprobado'
+      AND actualizado_en >= DATE_TRUNC('month', NOW() - INTERVAL '5 months')
+    GROUP BY DATE_TRUNC('month', actualizado_en)
+    ORDER BY DATE_TRUNC('month', actualizado_en) ASC
+  `);
+
+  return { ventasMesActual, crecimientoVentas, ventasPorMes: resGraficoBarras.rows };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // CU-024 — Métricas para el Dashboard
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerEficienciaPagos() {
@@ -450,5 +484,6 @@ module.exports = {
   validarPago,
   listarPagos,
   listarPagosPedido,
+  obtenerMetricasVentas,
   obtenerEficienciaPagos,
 };
