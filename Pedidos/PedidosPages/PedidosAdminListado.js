@@ -23,6 +23,30 @@
     cancelado:      { label: 'Cancelado',      badge: 'bg-error-container text-on-error-container border-error' },
   };
 
+  // ── CU-016 — Los estados avanzan de a uno; cancelar va aparte ─────────────
+  const PASOS = ['pendiente', 'confirmado', 'en_preparacion', 'enviado', 'entregado'];
+  const siguienteEstado = estado => PASOS[PASOS.indexOf(estado) + 1];
+
+  function recorridoEstados(estado) {
+    const actual = PASOS.indexOf(estado);
+    return `
+      <ol class="flex items-start w-full overflow-x-auto" aria-label="Recorrido del pedido">
+        ${PASOS.map((paso, i) => `
+        <li class="flex-1 min-w-[84px] text-center" ${i === actual ? 'aria-current="step"' : ''}>
+          <div class="flex items-center">
+            <span class="flex-1 h-0.5 ${i === 0 ? 'bg-transparent' : i <= actual ? 'bg-secondary' : 'bg-outline-variant'}"></span>
+            <span class="w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center text-[11px] font-bold ${
+              i < actual ? 'bg-secondary border-secondary text-on-secondary'
+              : i === actual ? 'bg-primary border-primary text-on-primary'
+              : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant'}">${
+              i < actual ? '<span translate="no" class="material-symbols-outlined text-[16px]">check</span>' : i + 1}</span>
+            <span class="flex-1 h-0.5 ${i === PASOS.length - 1 ? 'bg-transparent' : i < actual ? 'bg-secondary' : 'bg-outline-variant'}"></span>
+          </div>
+          <span class="block mt-1 font-label-sm text-[11px] leading-tight ${i === actual ? 'font-bold text-primary' : 'text-on-surface-variant'}">${ESTADOS_DISPLAY[paso].label}</span>
+        </li>`).join('')}
+      </ol>`;
+  }
+
   // ── Estado de la página ───────────────────────────────────────────────────
   let filtroActual  = null;  // null | 'semana' | 'mes'
   let busquedaActual = '';
@@ -93,11 +117,6 @@
       const items = Array.isArray(p.items) ? p.items : [];
       const esFinal = p.estado === 'entregado' || p.estado === 'cancelado';
 
-      const opcionesEstado = Object.entries(ESTADOS_DISPLAY)
-        .filter(([key]) => key !== p.estado)
-        .map(([key, val]) => `<option value="${key}">${val.label}</option>`)
-        .join('');
-
       return `
       <div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden order-card-shadow" data-pedido-id="${p.id}">
         <!-- Header de la card -->
@@ -136,42 +155,40 @@
           </div>
         </div>
 
-        <!-- Footer: selector de estado + botones -->
-        <div class="px-6 py-4 border-t border-outline-variant flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          ${!esFinal ? `
-          <select class="select-estado border border-outline-variant rounded px-3 py-2 font-label-sm text-label-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none bg-surface-container-lowest"
-            data-id="${p.id}">
-            <option value="" disabled selected>Cambiar estado a...</option>
-            ${opcionesEstado}
-          </select>
-          <button class="btn-cambiar-estado flex items-center gap-2 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:opacity-90 transition-opacity"
-            data-id="${p.id}">
-            <span translate="no" class="material-symbols-outlined text-[16px]">sync</span>Cambiar estado
-          </button>` : `
-          <span class="font-label-sm text-label-sm text-on-surface-variant italic">Estado final — sin más transiciones</span>`}
+        <!-- Footer: recorrido del pedido + próximo paso, y cancelar aparte -->
+        <div class="px-6 py-4 border-t border-outline-variant space-y-4">
+          ${p.estado === 'cancelado' ? '' : recorridoEstados(p.estado)}
+          ${esFinal ? `
+          <p class="font-label-sm text-label-sm text-on-surface-variant italic">${p.estado === 'cancelado' ? 'Pedido cancelado' : 'Pedido finalizado'}</p>` : `
+          ${p.estado === 'pendiente' ? '<p class="text-xs text-on-surface-variant">Se confirma solo cuando Mercado Pago aprueba el pago. Confirmalo a mano solo si ya cobraste de otra forma.</p>' : ''}
+          <div class="flex flex-col sm:flex-row justify-between gap-3">
+            <button class="btn-cambiar-estado flex items-center justify-center gap-2 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:opacity-90 transition-opacity disabled:opacity-50"
+              data-id="${p.id}" data-estado="${siguienteEstado(p.estado)}">
+              Pasar a ${ESTADOS_DISPLAY[siguienteEstado(p.estado)].label}<span translate="no" class="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </button>
+            <button class="btn-cambiar-estado flex items-center justify-center gap-2 border border-error text-error font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:bg-error-container transition-colors disabled:opacity-50"
+              data-id="${p.id}" data-estado="cancelado">
+              <span translate="no" class="material-symbols-outlined text-[16px]">cancel</span>Cancelar pedido
+            </button>
+          </div>`}
         </div>
       </div>`;
     }).join('');
 
     // ── Listeners: CU-016 cambiar estado ────────────────────────────────────
     listaPedidos.querySelectorAll('.btn-cambiar-estado').forEach(btn => {
-      btn.addEventListener('click', () => cambiarEstado(parseInt(btn.dataset.id, 10)));
+      btn.addEventListener('click', () => cambiarEstado(btn));
     });
   }
 
   // ── CU-016 — Cambiar estado ───────────────────────────────────────────────
-  async function cambiarEstado(pedidoId) {
-    const card   = listaPedidos.querySelector(`[data-pedido-id="${pedidoId}"]`);
-    const select = card?.querySelector('.select-estado');
-    const btn    = card?.querySelector('.btn-cambiar-estado');
-
-    const nuevoEstado = select?.value;
-    if (!nuevoEstado) {
-      alert('Seleccioná un nuevo estado primero');
-      return;
-    }
-
-    if (btn) { btn.disabled = true; btn.textContent = 'Actualizando...'; }
+  async function cambiarEstado(btn) {
+    const { id: pedidoId, estado: nuevoEstado } = btn.dataset;
+    const aviso = nuevoEstado === 'cancelado'
+      ? `¿Cancelar el pedido #${pedidoId}? No se puede deshacer. Si ya estaba pago, la devolución la tenés que hacer vos.`
+      : `¿Pasar el pedido #${pedidoId} a "${ESTADOS_DISPLAY[nuevoEstado].label}"? No se puede volver atrás.`;
+    if (!confirm(aviso)) return;
+    btn.disabled = true;
 
     try {
       const resp = await fetch(`${window.API_URL}/api/v1/pedidos/admin/${pedidoId}/estado`, {
@@ -184,13 +201,11 @@
       if (!resp.ok) throw new Error(data.mensaje || 'Error al actualizar estado');
 
       // Recargar la lista para reflejar el nuevo estado
+      cargarKPIs();
       await cargarPedidos();
     } catch (err) {
       alert(`Error: ${err.message}`);
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = `<span translate="no" class="material-symbols-outlined text-[16px]">sync</span>Cambiar estado`;
-      }
+      btn.disabled = false;
     }
   }
 
