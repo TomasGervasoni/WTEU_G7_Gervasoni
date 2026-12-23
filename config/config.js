@@ -30,29 +30,73 @@
     <meta name="apple-mobile-web-app-title" content="Town">
     <meta name="theme-color" content="#000000">`);
 
-  // Cada usuario tiene su carrito: al cambiar de usuario se guarda el del anterior y
-  // vuelve el del nuevo. Lo que se cargó sin sesión se suma al del que ingresa.
-  // shortcut: se guarda en este navegador, pasarlo a la base para verlo en otro dispositivo
-  window.usarCarritoDe = function (usuarioId) {
-    const nuevo  = String(usuarioId);
-    const dueno  = localStorage.getItem('wteu_carrito_dueno') || '';
-    if (nuevo === dueno) return;
-    const leer = clave => {
-      try { return JSON.parse(localStorage.getItem(clave)) || []; } catch { return []; }
-    };
+  // ── Carrito (CU-012) ─────────────────────────────────────────────────────
+  // Las páginas usan la copia del navegador (wteu_carrito). Con sesión, esa copia se
+  // sincroniza con la cuenta para ver el mismo carrito en cualquier dispositivo.
+  // wteu_carrito_sync: 'ok' = igual a la cuenta · 'guardar' = hay cambios sin subir ·
+  // vacío = recién ingresó, hay que sumar lo de este navegador a lo de la cuenta.
+  const leerCarrito = clave => {
+    try { return JSON.parse(localStorage.getItem(clave)) || []; } catch { return []; }
+  };
+  const sumarCarritos = (base, otros) => [...base, ...otros.filter(o =>
+    !base.some(b => b.producto_id === o.producto_id && (b.color || null) === (o.color || null) && (b.talle || null) === (o.talle || null)))];
 
-    let actual = leer('wteu_carrito');
+  // Al cambiar de usuario se aparta el carrito del anterior, si no llegó a subirse, y lo
+  // que se cargó sin sesión se suma al del que ingresa.
+  window.usarCarritoDe = function (usuarioId) {
+    const nuevo = String(usuarioId);
+    const dueno = localStorage.getItem('wteu_carrito_dueno') || '';
+    if (nuevo === dueno) return;
+
+    let actual = leerCarrito('wteu_carrito');
     if (dueno) {
-      localStorage.setItem('wteu_carrito_' + dueno, JSON.stringify(actual));
+      if (localStorage.getItem('wteu_carrito_sync') !== 'ok') localStorage.setItem('wteu_carrito_' + dueno, JSON.stringify(actual));
       actual = [];
     }
-    const carrito = nuevo ? leer('wteu_carrito_' + nuevo) : [];
-    actual.forEach(item => {
-      if (!carrito.some(i => i.producto_id === item.producto_id && i.color === item.color && i.talle === item.talle)) carrito.push(item);
-    });
-    localStorage.setItem('wteu_carrito', JSON.stringify(carrito));
+    localStorage.setItem('wteu_carrito', JSON.stringify(sumarCarritos(nuevo ? leerCarrito('wteu_carrito_' + nuevo) : [], actual)));
     localStorage.setItem('wteu_carrito_dueno', nuevo);
+    localStorage.removeItem('wteu_carrito_sync');
     if (nuevo) localStorage.removeItem('wteu_carrito_' + nuevo);
+  };
+
+  async function sincronizar(soloCambios) {
+    const dueno  = localStorage.getItem('wteu_carrito_dueno');
+    const estado = localStorage.getItem('wteu_carrito_sync');
+    if (!dueno || (soloCambios && estado === 'ok')) return;
+
+    const ruta   = `${window.API_URL}/api/v1/pedidos/carrito`;
+    const antes  = localStorage.getItem('wteu_carrito');
+    // Si mientras tanto cambió el carrito o el usuario, esta respuesta ya no sirve
+    const cambio = () => localStorage.getItem('wteu_carrito') !== antes || localStorage.getItem('wteu_carrito_dueno') !== dueno;
+    let items = leerCarrito('wteu_carrito');
+
+    if (estado !== 'guardar') {
+      const resp = await fetch(ruta, { credentials: 'include' });
+      if (!resp.ok || cambio()) return;
+      const cuenta = (await resp.json()).items;
+      items = estado === 'ok' ? cuenta : sumarCarritos(cuenta, items);
+    }
+    if (estado !== 'ok') {
+      const resp = await fetch(ruta, {
+        method: 'POST', credentials: 'include', keepalive: true, // termina aunque se cambie de página
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items }),
+      });
+      if (!resp.ok) return;
+    }
+    if (cambio()) return;
+    localStorage.setItem('wteu_carrito', JSON.stringify(items));
+    localStorage.setItem('wteu_carrito_sync', 'ok');
+    window.dispatchEvent(new Event('carrito-sincronizado'));
+  }
+
+  // De a una por vez. Sin conexión no pasa nada: queda la copia del navegador y se sube después
+  let cola = Promise.resolve();
+  window.sincronizarCarrito = (soloCambios = false) => (cola = cola.then(() => sincronizar(soloCambios)).catch(() => {}));
+
+  // Las páginas la llaman después de cada cambio en el carrito
+  window.guardarCarritoEnCuenta = function () {
+    if (localStorage.getItem('wteu_carrito_sync') === 'ok') localStorage.setItem('wteu_carrito_sync', 'guardar');
+    window.sincronizarCarrito(true);
   };
 
   // Menú lateral desplegable en celular y tablet (panel admin y filtros del catálogo).

@@ -252,4 +252,7 @@
     renderizarResumen(carrito);
     await preRellenarFormulario(usuario);
   })();
+  window.addEventListener('carrito-sincronizado', () => {
+    if (getCarrito().length) renderizarResumen(getCarrito());
+  });
 })();

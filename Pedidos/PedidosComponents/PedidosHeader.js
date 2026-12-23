@@ -48,6 +48,7 @@
     document.getElementById('headerBadge').textContent = items.reduce((s, i) => s + i.cantidad, 0) || '';
   };
   window.actualizarBadgeCarrito();
+  window.addEventListener('carrito-sincronizado', window.actualizarBadgeCarrito);
 
   // Con sesión iniciada se ofrece Salir en lugar de Ingresar (config.js se carga después)
   document.addEventListener('DOMContentLoaded', async () => {
@@ -55,6 +56,7 @@
     if (!resp?.ok) return;
     window.usarCarritoDe((await resp.json()).usuario.id); // sesiones abiertas antes de guardar el dueño
     window.actualizarBadgeCarrito();
+    window.sincronizarCarrito();
     document.getElementById('headerIngresar').style.display = 'none';
     document.getElementById('headerSalir').hidden = false;
   });

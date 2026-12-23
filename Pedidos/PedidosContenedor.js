@@ -38,7 +38,7 @@ router.get('/productos/:id', adapters.detalleProducto);
 // Rutas que REQUIEREN autenticación (cliente o admin)
 // ─────────────────────────────────────────────────────────────────────────────
 
-// CU-012 — Carrito del usuario (pullFromServer al loguearse)
+// CU-012 — Carrito guardado en la cuenta del usuario
 router.get('/carrito', requireAuth, adapters.obtenerCarrito);
 
 // CU-012 — Guardar carrito en servidor
