@@ -150,7 +150,8 @@ async function crearPreferenciaMercadoPago(pedidoId, usuarioId) {
         failure: `${BASE_URL}/api/v1/pagos/mp/retorno?status=failure&pedido_id=${pedidoId}`,
         pending: `${BASE_URL}/api/v1/pagos/mp/retorno?status=pending&pedido_id=${pedidoId}`,
       },
-      // NOTA: auto_return removido intencionalmente para evitar error conocido de MP sandbox
+      // MP solo acepta auto_return con https (en localhost da error)
+      ...(BASE_URL.startsWith('https://') ? { auto_return: 'approved' } : {}),
       notification_url: `${BASE_URL}/api/v1/pagos/mp/webhook?source_news=webhooks`,
     }),
   });
@@ -186,7 +187,7 @@ async function crearPreferenciaMercadoPago(pedidoId, usuarioId) {
 // Sin MP_WEBHOOK_SECRET no se comprueba: el pago igual se consulta en la API de MP.
 // ─────────────────────────────────────────────────────────────────────────────
 function firmaWebhookValida({ firma, requestId, dataId }) {
-  const secreto = process.env.MP_WEBHOOK_SECRET;
+  const secreto = process.env.MP_WEBHOOK_SECRET?.trim();
   if (!secreto) return true;
 
   const partes = Object.fromEntries(String(firma || '').split(',').map(p => p.trim().split('=')));

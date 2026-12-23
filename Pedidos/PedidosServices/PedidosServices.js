@@ -414,6 +414,9 @@ async function obtenerPedidosPorUsuario(usuarioId) {
     `SELECT
        p.id, p.estado, p.total, p.creado_en, p.actualizado_en,
        p.nombre_cliente, p.whatsapp, p.email, p.direccion,
+       (SELECT mp_payment_id FROM pagos
+        WHERE pedido_id = p.id AND estado = 'aprobado' AND mp_payment_id IS NOT NULL
+        ORDER BY id DESC LIMIT 1) AS mp_operacion,
        COALESCE(
          json_agg(
            json_build_object(
