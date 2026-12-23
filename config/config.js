@@ -33,6 +33,8 @@
     } catch (e) {
       console.error('Error al cerrar sesión:', e);
     }
+    // El carrito vive en el navegador: sin esto lo hereda el próximo usuario
+    localStorage.removeItem('wteu_carrito');
     window.location.href = '../../Seguridad/SeguridadPages/SeguridadLogin.html';
   };
 })();

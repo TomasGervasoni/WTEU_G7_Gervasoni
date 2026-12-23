@@ -203,44 +203,6 @@
     }
   });
 
-  // ── pullFromServer al cargar (si el usuario está autenticado) ─────────────
-  // Nota: pullFromServer significa traer el carrito guardado en el servidor
-  // y UNIRLO (merge) con el local — no sobreescribirlo.
-  // El carrito local tiene prioridad sobre el del servidor.
-  async function pullFromServer() {
-    try {
-      const resp = await fetch(`${window.API_URL}/api/v1/pedidos/carrito`, {
-        credentials: 'include',
-      });
-      if (!resp.ok) return; // 401 = no autenticado, ignorar silenciosamente
-      const data = await resp.json();
-      const serverItems = data.items || [];
-      if (serverItems.length === 0) return;
-
-      const carritoLocal = getCarrito();
-      // Solo agregar items del servidor que no estén en local
-      serverItems.forEach(serverItem => {
-        const existe = carritoLocal.find(
-          i => i.producto_id === serverItem.producto_id &&
-               i.color === serverItem.color && i.talle === serverItem.talle
-        );
-        if (!existe) {
-          carritoLocal.push({
-            producto_id:     serverItem.producto_id,
-            nombre_producto: serverItem.nombre_producto,
-            imagen_url:      serverItem.imagen_url,
-            precio_unitario: serverItem.precio_unitario,
-            color:           serverItem.color,
-            talle:           serverItem.talle,
-            cantidad:        serverItem.cantidad,
-          });
-        }
-      });
-      saveCarrito(carritoLocal);
-    } catch { /* silencio — sin conexión o no autenticado */ }
-  }
-
   // ── Carga inicial ─────────────────────────────────────────────────────────
-  pullFromServer();
   cargarCatalogo();
 })();
