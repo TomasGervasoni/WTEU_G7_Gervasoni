@@ -106,7 +106,11 @@
         </p>` : ''}
 
         ${p.estado === 'pendiente' ? `
-        <div class="px-6 py-4 border-t border-outline-variant flex gap-3 flex-wrap">
+        <div class="px-6 py-4 border-t border-outline-variant flex items-center gap-3 flex-wrap">
+          <p class="w-full flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+            <span translate="no" class="material-symbols-outlined text-[18px]">schedule</span>
+            Esperando confirmación de pago. Si ya pagaste, no vuelvas a pagar: se actualiza cuando Mercado Pago lo aprueba.
+          </p>
           <button class="btn-pagar-mp flex items-center gap-2 bg-secondary text-on-secondary font-label-sm text-label-sm uppercase tracking-wider px-4 py-2 rounded hover:opacity-90 transition-opacity"
             data-pedido-id="${p.id}">
             <span translate="no" class="material-symbols-outlined text-[18px]">payment</span>
