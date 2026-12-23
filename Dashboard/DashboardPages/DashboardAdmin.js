@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const data = await response.json();
         renderizarDashboard(data);
+        iniciarGraficoVentas();
 
         // Attach event listener for export
         const btnExportar = document.getElementById('btnExportarExcel');
@@ -61,59 +62,95 @@ function renderizarDashboard(data) {
     document.getElementById('kpiClientesActivos').textContent = data.clientesTotales;
     document.getElementById('kpiPagosValidados').textContent = data.eficienciaPagos.toFixed(1) + '%';
 
-    // 2. Gráfico de Barras (Ventas por mes)
-    renderizarGraficoBarras(data.ventasPorMes);
-
-    // 3. Gráfico Donut (Pedidos por estado)
+    // 2. Gráfico Donut (Pedidos por estado)
     renderizarGraficoDonut(data.pedidosPorEstado, data.pedidosTotales);
 }
 
-function renderizarGraficoBarras(ventasPorMes) {
-    const svg = document.getElementById('chartVentasBarras');
-    if (!svg || !ventasPorMes || ventasPorMes.length === 0) return;
+// ── CU-025 — Gráfico de ventas: período y rango de plata ───────────────────
+let mesesVentas = 6;
+let serieVentas = [];
 
-    // Removemos contenido anterior pero conservamos las líneas y ejes si queremos, 
-    // pero es más fácil regenerar todo
-    svg.innerHTML = `
-        <!-- Y-Axis Grid Lines -->
-        <line x1="60" y1="50" x2="760" y2="50" stroke="#E2E8F0" stroke-width="1"></line>
-        <line x1="60" y1="125" x2="760" y2="125" stroke="#E2E8F0" stroke-width="1"></line>
-        <line x1="60" y1="200" x2="760" y2="200" stroke="#E2E8F0" stroke-width="1"></line>
-        <line x1="60" y1="275" x2="760" y2="275" stroke="#E2E8F0" stroke-width="1"></line>
-        <line x1="60" y1="310" x2="760" y2="310" stroke="#191c1e" stroke-width="1.5"></line>
-    `;
+function iniciarGraficoVentas() {
+    const inputMes = document.getElementById('ventasMes');
+    const hoy = new Date();
+    inputMes.value = inputMes.max = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+    inputMes.addEventListener('change', cargarVentas);
 
-    // Tomar solo los últimos 6 meses (en caso de que vengan más)
-    const datos = ventasPorMes.slice(-6);
-    const maxVenta = Math.max(...datos.map(d => parseFloat(d.total_ventas)), 10000); // 10k base si está todo en 0
+    document.querySelectorAll('.btn-periodo').forEach(btn => btn.addEventListener('click', () => {
+        mesesVentas = Number(btn.dataset.meses);
+        document.querySelectorAll('.btn-periodo').forEach(b => b.setAttribute('aria-pressed', b === btn));
+        const campoMes = document.getElementById('ventasMesCampo');
+        campoMes.classList.toggle('hidden', mesesVentas !== 1);
+        campoMes.classList.toggle('flex', mesesVentas === 1);
+        document.getElementById('ventasTitulo').textContent = mesesVentas === 1 ? 'Ventas por día' : 'Ventas por mes';
+        cargarVentas();
+    }));
+    ['ventasDesde', 'ventasHasta'].forEach(id => document.getElementById(id).addEventListener('input', renderizarGraficoBarras));
 
-    // Eje Y Labels
-    const steps = [maxVenta, maxVenta * 0.75, maxVenta * 0.5, maxVenta * 0.25, 0];
-    const yPositions = [55, 130, 205, 280, 315];
-    
-    let labelsHTML = `<g class="font-label-sm text-[12px]" fill="#76777c">`;
-    steps.forEach((val, i) => {
-        let textVal = val >= 1000 ? (val/1000).toFixed(0) + 'k' : val;
-        labelsHTML += `<text x="50" y="${yPositions[i]}" text-anchor="end">${textVal}</text>`;
+    cargarVentas();
+}
+
+async function cargarVentas() {
+    const mes = document.getElementById('ventasMes').value;
+    const consulta = `meses=${mesesVentas}${mesesVentas === 1 && mes ? `&mes=${mes}` : ''}`;
+    cargarVentas.ultima = consulta;
+    try {
+        const res = await fetch(`${window.API_URL}/api/v1/dashboard/ventas?${consulta}`, { credentials: 'include' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const serie = await res.json();
+        if (cargarVentas.ultima !== consulta) return; // ya se eligió otro período
+        serieVentas = serie;
+        renderizarGraficoBarras();
+    } catch (error) {
+        console.error('Error cargando las ventas:', error);
+        document.getElementById('ventasError').textContent = 'No se pudieron cargar las ventas. Probá de nuevo.';
+    }
+}
+
+// Tope redondo para que las 4 divisiones del eje sean números enteros
+function topeRedondo(valor) {
+    const paso = Math.max(valor / 4, 1);
+    const base = 10 ** Math.floor(Math.log10(paso));
+    return 4 * base * [1, 2, 3, 4, 5, 10].find(n => n * base >= paso);
+}
+
+function renderizarGraficoBarras() {
+    const error = document.getElementById('ventasError');
+    const campoHasta = document.getElementById('ventasHasta').value;
+    const desde = Number(document.getElementById('ventasDesde').value);
+    const hasta = campoHasta ? Number(campoHasta) : topeRedondo(Math.max(...serieVentas.map(d => d.total), desde + 1));
+
+    if (desde < 0 || hasta <= desde) {
+        error.textContent = '“Hasta” tiene que ser mayor que “Desde”.';
+        return;
+    }
+    error.textContent = '';
+    document.getElementById('ventasTotal').textContent =
+        `Total del período: ${formatearMoneda(serieVentas.reduce((suma, d) => suma + d.total, 0))}`;
+
+    const X0 = 100, X1 = 790, Y0 = 310, ALTO = 285;
+    let html = '<g class="text-[12px]" fill="#76777c">';
+    for (let i = 0; i <= 4; i++) {
+        const y = Y0 - (ALTO * i) / 4;
+        html += `<line x1="${X0}" y1="${y}" x2="${X1}" y2="${y}" stroke="${i ? '#E2E8F0' : '#191c1e'}"></line>
+            <text x="${X0 - 8}" y="${y + 4}" text-anchor="end">${formatearMoneda(desde + ((hasta - desde) * i) / 4)}</text>`;
+    }
+
+    const ancho = (X1 - X0) / serieVentas.length;
+    serieVentas.forEach((d, i) => {
+        const [anio, mes, dia] = d.fecha.split('-').map(Number);
+        const fecha = new Date(anio, mes - 1, dia);
+        const etiqueta = mesesVentas === 1 ? dia : fecha.toLocaleDateString('es-AR', { month: 'short', year: '2-digit' });
+        const detalle = mesesVentas === 1 ? fecha.toLocaleDateString('es-AR') : etiqueta;
+        const alto = ALTO * Math.min(Math.max((d.total - desde) / (hasta - desde), 0), 1);
+        const x = X0 + ancho * i;
+        // Verde = entra entera en el rango; naranja = la venta supera el "Hasta"
+        html += `<rect x="${x + ancho * 0.2}" y="${Y0 - alto}" width="${ancho * 0.6}" height="${alto}" rx="3" fill="${d.total > hasta ? '#f59e0b' : '#22C55E'}"></rect>
+            <rect x="${x}" y="${Y0 - ALTO}" width="${ancho}" height="${ALTO}" fill="transparent"><title>${detalle}: ${formatearMoneda(d.total)}</title></rect>
+            <text x="${x + ancho / 2}" y="332" text-anchor="middle">${etiqueta}</text>`;
     });
-
-    const xStart = 100;
-    const xGap = 110;
-    
-    datos.forEach((d, i) => {
-        const val = parseFloat(d.total_ventas);
-        const height = (val / maxVenta) * 260; // Max bar height approx 260
-        const y = 310 - height;
-        const x = xStart + (i * xGap);
-
-        // Barra
-        svg.innerHTML += `<rect x="${x}" y="${y}" width="45" height="${height}" fill="#0f1420" rx="4"><title>${formatearMoneda(val)}</title></rect>`;
-        // Label mes
-        labelsHTML += `<text x="${x + 22.5}" y="335" text-anchor="middle">${d.mes}</text>`;
-    });
-
-    labelsHTML += `</g>`;
-    svg.innerHTML += labelsHTML;
+    if (serieVentas.some(d => d.total > hasta)) error.textContent = 'Las barras naranjas superan el “Hasta”.';
+    document.getElementById('chartVentasBarras').innerHTML = html + '</g>';
 }
 
 function renderizarGraficoDonut(pedidosPorEstado, total) {

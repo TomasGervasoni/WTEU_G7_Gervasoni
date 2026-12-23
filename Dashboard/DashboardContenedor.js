@@ -15,6 +15,9 @@ const { requireAuth, requireRole } = require('../Seguridad/SeguridadServices/Seg
 // CU-024: GET /           ← KPIs del dashboard principal
 router.get('/', requireAuth, requireRole('administrador'), DashboardAdapter.getResumen);
 
+// CU-025: GET /ventas?meses=1|6|12&mes=AAAA-MM   ← serie del gráfico de ventas
+router.get('/ventas', requireAuth, requireRole('administrador'), DashboardAdapter.getVentas);
+
 // CU-028: GET /exportar   ← descarga del Excel (exceljs)
 router.get('/exportar', requireAuth, requireRole('administrador'), DashboardAdapter.exportarExcel);
 

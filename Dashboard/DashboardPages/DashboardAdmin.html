@@ -194,23 +194,32 @@
             <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
                 <!-- Bar Chart Container -->
                 <div class="lg:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-xl p-8 shadow-sm flex flex-col gap-8">
-                    <div class="flex justify-between items-center">
-                        <h2 class="font-headline-md text-primary">Ventas por mes</h2>
-                        <div class="flex gap-2">
-                            <button class="text-label-sm px-3 py-1 rounded bg-surface-container text-on-surface-variant font-medium">6 Meses</button>
-                            <!-- <button class="text-label-sm px-3 py-1 rounded hover:bg-surface-container text-on-surface-variant font-medium">12 Meses</button> -->
+                    <div class="flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <h2 id="ventasTitulo" class="font-headline-md text-primary">Ventas por mes</h2>
+                            <p id="ventasTotal" class="text-label-sm text-on-surface-variant" aria-live="polite"></p>
+                        </div>
+                        <div class="flex gap-2" role="group" aria-label="Período">
+                            <button type="button" data-meses="1" class="btn-periodo text-label-sm px-3 py-1 rounded font-medium text-on-surface-variant hover:bg-surface-container aria-pressed:bg-secondary aria-pressed:text-on-secondary" aria-pressed="false">Mensual</button>
+                            <button type="button" data-meses="6" class="btn-periodo text-label-sm px-3 py-1 rounded font-medium text-on-surface-variant hover:bg-surface-container aria-pressed:bg-secondary aria-pressed:text-on-secondary" aria-pressed="true">6 meses</button>
+                            <button type="button" data-meses="12" class="btn-periodo text-label-sm px-3 py-1 rounded font-medium text-on-surface-variant hover:bg-surface-container aria-pressed:bg-secondary aria-pressed:text-on-secondary" aria-pressed="false">12 meses</button>
                         </div>
                     </div>
-                    <div class="relative w-full h-[350px]">
-                        <svg id="chartVentasBarras" viewBox="0 0 800 350" class="w-full h-full" preserveAspectRatio="none">
-                            <!-- Y-Axis Grid Lines -->
-                            <line x1="60" y1="50" x2="760" y2="50" stroke="#E2E8F0" stroke-width="1"></line>
-                            <line x1="60" y1="125" x2="760" y2="125" stroke="#E2E8F0" stroke-width="1"></line>
-                            <line x1="60" y1="200" x2="760" y2="200" stroke="#E2E8F0" stroke-width="1"></line>
-                            <line x1="60" y1="275" x2="760" y2="275" stroke="#E2E8F0" stroke-width="1"></line>
-                            <line x1="60" y1="310" x2="760" y2="310" stroke="#191c1e" stroke-width="1.5"></line>
-
-                            <!-- Las barras y textos se generarán por JS -->
+                    <div class="flex flex-wrap items-end gap-4 text-label-sm text-on-surface-variant">
+                        <label id="ventasMesCampo" class="hidden flex-col gap-1">Mes
+                            <input id="ventasMes" type="month" class="border border-outline-variant rounded px-2 py-1 bg-surface-container-lowest text-primary">
+                        </label>
+                        <label class="flex flex-col gap-1">Desde $
+                            <input id="ventasDesde" type="number" min="0" placeholder="0" class="border border-outline-variant rounded px-2 py-1 bg-surface-container-lowest text-primary w-32">
+                        </label>
+                        <label class="flex flex-col gap-1">Hasta $
+                            <input id="ventasHasta" type="number" min="1" placeholder="Automático" class="border border-outline-variant rounded px-2 py-1 bg-surface-container-lowest text-primary w-32">
+                        </label>
+                        <p id="ventasError" class="text-error" role="alert"></p>
+                    </div>
+                    <div class="w-full overflow-x-auto">
+                        <svg id="chartVentasBarras" viewBox="0 0 800 350" class="w-full min-w-[640px]" role="img" aria-labelledby="ventasTitulo ventasTotal">
+                            <!-- Se genera por JS -->
                         </svg>
                     </div>
                 </div>
