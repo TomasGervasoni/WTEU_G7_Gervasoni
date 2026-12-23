@@ -60,7 +60,7 @@ async function guardarCobros(client, pedidoId, total, cobros) {
     throw Object.assign(new Error('La seña y los pagos suman más que el total del pedido'), { status: 400 });
   }
 
-  for (const { id, monto, metodo, sena } of lista) {
+  for (const { id, monto, metodo, sena, envio } of lista) {
     const datos = [metodo || 'otro', metodo ? 'aprobado' : 'pendiente', monto];
     if (id) {
       // La fecha de la venta es la del cobro: corregir el monto no la mueve
@@ -72,7 +72,7 @@ async function guardarCobros(client, pedidoId, total, cobros) {
     } else {
       await client.query(
         `INSERT INTO pagos (metodo, estado, monto, pedido_id, notas) VALUES ($1, $2, $3, $4, $5)`,
-        [...datos, pedidoId, sena ? 'Seña' : 'Saldo']
+        [...datos, pedidoId, envio ? 'Envío' : sena ? 'Seña' : 'Saldo']
       );
     }
   }
@@ -89,11 +89,11 @@ async function guardarCobros(client, pedidoId, total, cobros) {
 // CU-032 — Registrar un pedido hecho fuera de la tienda (admin)
 // Queda "confirmado" si ya se cobró la seña o el total; si no, "pendiente".
 // ─────────────────────────────────────────────────────────────────────────────
-async function registrarVentaManual({ adminId, datosCliente, items, cobros, preparacion }) {
+async function registrarVentaManual({ adminId, datosCliente, items, envio, cobros, preparacion }) {
   let cobro;
   // cross-module: el pedido lo crea Pedidos, a nombre del admin que lo carga
   const { pedidoId, total } = await generarPedido({
-    usuarioId: adminId, datosCliente, items, ventaManual: true, preparacion,
+    usuarioId: adminId, datosCliente, items, envio, ventaManual: true, preparacion,
     alCrear: async (client, id, totalPedido) => { cobro = await guardarCobros(client, id, totalPedido, cobros); },
   });
   if (cobro.hayCobro) await actualizarEstadoPedido(pedidoId, 'confirmado');
@@ -103,13 +103,13 @@ async function registrarVentaManual({ adminId, datosCliente, items, cobros, prep
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-038 — Modificar pedido (admin): datos, productos, seña y pagos, todo junto o nada
 // ─────────────────────────────────────────────────────────────────────────────
-async function modificarPedido({ pedidoId, datosCliente, items, cobros }) {
+async function modificarPedido({ pedidoId, datosCliente, items, envio, cobros }) {
   let pedido, cobro;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     // cross-module: los datos y productos los guarda Pedidos
-    pedido = await editarPedido(client, { pedidoId, datosCliente, items });
+    pedido = await editarPedido(client, { pedidoId, datosCliente, items, envio });
     cobro  = await guardarCobros(client, pedidoId, pedido.total, cobros);
     await client.query('COMMIT');
   } catch (err) {
@@ -204,7 +204,7 @@ async function crearPreferenciaMercadoPago(pedidoId, usuarioId) {
 
   // Verificar que el pedido pertenece al usuario y está en estado adecuado
   const pedidoRes = await pool.query(
-    `SELECT p.id, p.total, p.estado, p.nombre_cliente, p.email,
+    `SELECT p.id, p.total, p.envio, p.estado, p.nombre_cliente, p.email,
             json_agg(
               json_build_object(
                 'nombre_producto', i.nombre_producto,
@@ -241,6 +241,7 @@ async function crearPreferenciaMercadoPago(pedidoId, usuarioId) {
     unit_price:  Number(i.precio_unitario),
     currency_id: 'ARS',
   }));
+  if (Number(pedido.envio) > 0) items.push({ title: 'Envío', quantity: 1, unit_price: Number(pedido.envio), currency_id: 'ARS' });
 
   // Llamada a la API de MercadoPago v1
   const mpRes = await fetch('https://api.mercadopago.com/checkout/preferences', {

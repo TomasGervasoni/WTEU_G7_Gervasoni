@@ -46,11 +46,15 @@
       </ol>`;
   }
 
-  // ── CU-038 — Seña y saldo del pedido ──────────────────────────────────────
+  // ── CU-038 — Seña, saldo y envío del pedido ──────────────────────────────────────
   function resumenCobros(p) {
-    const cobrado = p.cobros.reduce((s, c) => s + (c.pagado ? Number(c.monto) : 0), 0);
-    const falta   = Math.round((p.total - cobrado) * 100) / 100;
-    const lineas  = p.cobros.map(c => `${c.sena ? 'Seña' : 'Pago'} de ${pesos(c.monto)}: <strong class="${c.pagado ? 'text-secondary' : 'text-error'}">${c.pagado ? 'cobrado' : 'sin pagar'}</strong>`);
+    const falta   = Math.round((p.total - cobradoDe(p)) * 100) / 100;
+    const lineas  = p.cobros.map(c => `${c.envio ? 'Envío' : c.sena ? 'Seña' : 'Pago'} de ${pesos(c.monto)}: <strong class="${c.pagado ? 'text-secondary' : 'text-error'}">${c.pagado ? 'cobrado' : 'sin pagar'}</strong>`);
+    if (Number(p.envio) === 0 && p.envio !== null) lineas.push('Envío <strong>bonificado</strong>');
+    // Sin un pago propio, el envío está cobrado si los otros pagos cubrieron todo
+    if (Number(p.envio) > 0 && !p.cobros.some(c => c.envio)) {
+      lineas.push(`Envío de ${pesos(p.envio)}: <strong class="${falta > 0 ? 'text-error' : 'text-secondary'}">${falta > 0 ? 'sin pagar' : 'cobrado'}</strong>`);
+    }
     if (p.estado !== 'cancelado') {
       lineas.push(falta > 0 ? `Falta cobrar: <strong class="text-error">${pesos(falta)}</strong>`
         : falta < 0 ? `Cobraste ${pesos(-falta)} de más` : '<strong class="text-secondary">Todo cobrado</strong>');

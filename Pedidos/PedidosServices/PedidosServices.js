@@ -404,6 +404,14 @@ async function insertarLineas(client, pedidoId, lineas) {
   }
 }
 
+// Envío: null = sin definir, 0 = bonificado, mayor a 0 = lo paga el cliente y suma al total
+function validarEnvio(envio) {
+  if (envio == null) return null;
+  const monto = Math.round(Number(envio) * 100) / 100;
+  if (!(monto >= 0 && monto < 1e7)) throw Object.assign(new Error('Revisá el importe del envío'), { status: 400 });
+  return monto;
+}
+
 const notasManual = notas => ['Cargado a mano', notas].filter(Boolean).join(': ');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -416,7 +424,7 @@ const notasManual = notas => ['Cargado a mano', notas].filter(Boolean).join(': '
 // ventaManual: la carga un admin (ej. venta por WhatsApp). Puede fijar el precio, vender
 // personalizados o algo que no está en el catálogo (item.detalle), y dejar color, talle,
 // email y WhatsApp sin completar.
-async function generarPedido({ usuarioId, datosCliente, items, ventaManual = false, preparacion = [], alCrear }) {
+async function generarPedido({ usuarioId, datosCliente, items, ventaManual = false, preparacion = [], envio, alCrear }) {
   const listos = validarPreparacion(preparacion);
   if (!items || items.length === 0) {
     const err = new Error('El carrito está vacío');
@@ -438,17 +446,19 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
   try {
     await client.query('BEGIN');
 
-    const { lineas, total } = await armarLineas(client, items, { ventaManual });
+    const { lineas, total: totalProductos } = await armarLineas(client, items, { ventaManual });
+    const montoEnvio = ventaManual ? validarEnvio(envio) : null;
+    const total = totalProductos + (montoEnvio || 0);
 
     // Crear pedido en estado 'pendiente'
     const pedidoRes = await client.query(
       `INSERT INTO pedidos
-         (usuario_id, nombre_cliente, cuil, whatsapp, email, direccion, codigo_postal, estado, total, notas, preparacion)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'pendiente',$8,$9,$10)
+         (usuario_id, nombre_cliente, cuil, whatsapp, email, direccion, codigo_postal, estado, total, notas, preparacion, envio)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'pendiente',$8,$9,$10,$11)
        RETURNING id`,
       [usuarioId, nombre_cliente, cuil || null, whatsapp || null,
        email || null, direccion || null, codigo_postal || null, total,
-       ventaManual ? notasManual(notas) : null, listos]
+       ventaManual ? notasManual(notas) : null, listos, montoEnvio]
     );
     const pedidoId = pedidoRes.rows[0].id;
 
@@ -472,7 +482,7 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
 // CU-038 — Modificar pedido (admin): datos del cliente, productos y total.
 // Corre dentro de la transacción de Pagos, que guarda la seña y los pagos junto.
 // ─────────────────────────────────────────────────────────────────────────────
-async function editarPedido(client, { pedidoId, datosCliente, items }) {
+async function editarPedido(client, { pedidoId, datosCliente, items, envio }) {
   const { rows: [pedido] } = await client.query(`SELECT estado, notas FROM pedidos WHERE id = $1 FOR UPDATE`, [pedidoId]);
   if (!pedido) throw Object.assign(new Error('Pedido no encontrado'), { status: 404 });
   if (pedido.estado === 'cancelado') throw Object.assign(new Error('Un pedido cancelado no se puede editar'), { status: 409 });
@@ -481,14 +491,16 @@ async function editarPedido(client, { pedidoId, datosCliente, items }) {
   if (!nombre_cliente) throw Object.assign(new Error('Falta el nombre del cliente'), { status: 400 });
   if (items.length === 0) throw Object.assign(new Error('El pedido necesita al menos un producto'), { status: 400 });
 
-  const { lineas, total } = await armarLineas(client, items, { ventaManual: true, pedidoId });
+  const { lineas, total: totalProductos } = await armarLineas(client, items, { ventaManual: true, pedidoId });
+  const montoEnvio = validarEnvio(envio);
+  const total = totalProductos + (montoEnvio || 0);
   await client.query(`DELETE FROM pedido_items WHERE pedido_id = $1`, [pedidoId]);
   await insertarLineas(client, pedidoId, lineas);
   await client.query(
-    `UPDATE pedidos SET nombre_cliente = $2, whatsapp = $3, email = $4, direccion = $5, notas = $6, total = $7, actualizado_en = NOW()
+    `UPDATE pedidos SET nombre_cliente = $2, whatsapp = $3, email = $4, direccion = $5, notas = $6, total = $7, envio = $8, actualizado_en = NOW()
      WHERE id = $1`,
     [pedidoId, nombre_cliente, whatsapp || null, email || null, direccion || null,
-     pedido.notas?.startsWith('Cargado a mano') ? notasManual(notas) : notas || null, total]
+     pedido.notas?.startsWith('Cargado a mano') ? notasManual(notas) : notas || null, total, montoEnvio]
   );
   return { estado: pedido.estado, total };
 }
@@ -499,7 +511,7 @@ async function editarPedido(client, { pedidoId, datosCliente, items }) {
 async function obtenerPedidosPorUsuario(usuarioId) {
   const res = await pool.query(
     `SELECT
-       p.id, p.estado, p.total, p.creado_en, p.actualizado_en,
+       p.id, p.estado, p.total, p.envio, p.creado_en, p.actualizado_en,
        p.nombre_cliente, p.whatsapp, p.email, p.direccion,
        (SELECT mp_payment_id FROM pagos
         WHERE pedido_id = p.id AND estado = 'aprobado' AND mp_payment_id IS NOT NULL
@@ -600,16 +612,19 @@ async function listarPedidosAdmin({ filtroFecha = null, busqueda = '' } = {}) {
 
   const res = await pool.query(
     `SELECT
-       p.id, p.estado, p.total, p.creado_en,
+       p.id, p.estado, p.total, p.envio, p.creado_en,
        p.nombre_cliente, p.cuil, p.whatsapp, p.email, p.direccion, p.notas, p.preparacion,
        u.usuario AS usuario_login,
-       -- cross-module: seña y pagos (los de Mercado Pago, solo si se aprobaron)
+       -- cross-module: seña y pagos (los de Mercado Pago, solo si se aprobaron). Lo que
+       -- estaba sin pagar deja de contar cuando otro pago ya cubrió todo el pedido
        (SELECT COALESCE(json_agg(json_build_object(
                  'id', pa.id, 'monto', pa.monto, 'metodo', pa.metodo,
-                 'sena', COALESCE(pa.notas = 'Seña', false), 'pagado', pa.estado = 'aprobado') ORDER BY pa.id), '[]')
+                 'sena', COALESCE(pa.notas = 'Seña', false), 'envio', COALESCE(pa.notas = 'Envío', false),
+                 'pagado', pa.estado = 'aprobado') ORDER BY pa.id), '[]')
         FROM pagos pa
         WHERE pa.pedido_id = p.id
-          AND (pa.estado = 'aprobado' OR (pa.estado = 'pendiente' AND pa.metodo <> 'mercadopago'))) AS cobros,
+          AND (pa.estado = 'aprobado' OR (pa.estado = 'pendiente' AND pa.metodo <> 'mercadopago'
+            AND p.total > (SELECT COALESCE(SUM(monto), 0) FROM pagos WHERE pedido_id = p.id AND estado = 'aprobado')))) AS cobros,
        COALESCE(
          json_agg(
            json_build_object(
