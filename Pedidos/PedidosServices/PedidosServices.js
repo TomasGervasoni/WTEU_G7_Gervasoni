@@ -7,8 +7,10 @@
 // =============================================================================
 
 const pool = require('../../config/db');
-const fs   = require('fs');
-const path = require('path');
+const {
+  subirImagenProductoCloudinary,
+  eliminarImagenCloudinary,
+} = require('./PedidosImagenesService');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Diagrama de estados (AGENTS.md §6, regla 8)
@@ -170,16 +172,22 @@ async function actualizarProducto(id, { nombre, descripcion, categoria, tipo_tel
 // ─────────────────────────────────────────────────────────────────────────────
 // CU-011 (admin) — Agregar imagen a un producto
 // ─────────────────────────────────────────────────────────────────────────────
-async function agregarImagenProducto(productoId, url) {
-  const client = await pool.connect();
+async function agregarImagenProducto(productoId, file) {
+  const imagen = await subirImagenProductoCloudinary(file);
   try {
-    const res = await client.query(
-      'INSERT INTO producto_imagenes (producto_id, url) VALUES ($1, $2) RETURNING id, url',
-      [productoId, url]
+    const res = await pool.query(
+      `INSERT INTO producto_imagenes (producto_id, url, cloudinary_public_id)
+       VALUES ($1, $2, $3) RETURNING id, url`,
+      [productoId, imagen.url, imagen.publicId]
     );
     return res.rows[0];
-  } finally {
-    client.release();
+  } catch (err) {
+    try {
+      await eliminarImagenCloudinary(imagen.publicId);
+    } catch (cleanupError) {
+      console.error('[pedidos] No se pudo limpiar la imagen de Cloudinary tras fallar el guardado:', cleanupError.message);
+    }
+    throw err;
   }
 }
 
@@ -187,28 +195,22 @@ async function agregarImagenProducto(productoId, url) {
 // CU-011 (admin) — Eliminar imagen de un producto
 // ─────────────────────────────────────────────────────────────────────────────
 async function eliminarImagenProducto(productoId, imagenId) {
-  const client = await pool.connect();
-  try {
-    const res = await client.query(
-      'DELETE FROM producto_imagenes WHERE id = $1 AND producto_id = $2 RETURNING id, url',
-      [imagenId, productoId]
-    );
-    const deleted = res.rows[0];
-    if (deleted && deleted.url && deleted.url.startsWith('/uploads/')) {
-      const fileName = deleted.url.replace('/uploads/', '');
-      const filePath = path.join(__dirname, '../../uploads', fileName);
-      try {
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
-      } catch (errFs) {
-        console.error('Error al eliminar archivo físico de /uploads:', errFs.message);
-      }
-    }
-    return deleted;
-  } finally {
-    client.release();
+  const imagen = await pool.query(
+    'SELECT id, url, cloudinary_public_id FROM producto_imagenes WHERE id = $1 AND producto_id = $2',
+    [imagenId, productoId]
+  );
+  if (imagen.rows.length === 0) return null;
+
+  const imagenGuardada = imagen.rows[0];
+  if (imagenGuardada.cloudinary_public_id) {
+    await eliminarImagenCloudinary(imagenGuardada.cloudinary_public_id);
   }
+
+  const res = await pool.query(
+    'DELETE FROM producto_imagenes WHERE id = $1 AND producto_id = $2 RETURNING id, url',
+    [imagenId, productoId]
+  );
+  return res.rows[0] || null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

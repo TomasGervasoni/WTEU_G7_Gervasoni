@@ -8,22 +8,17 @@
 // esté disponible.
 //
 // Lógica:
-//   - Si el hostname es 'localhost' o '127.0.0.1', apunta a la API local.
-//   - De lo contrario (GitHub Pages, Railway, etc.), apunta al backend de producción.
-//     Reemplazá RAILWAY_API_URL con la URL real de tu deployment en Railway.
+//   - En desarrollo local, apunta a la API local.
+//   - En producción, frontend y API comparten el origen de Vercel.
 // =============================================================================
 
 (function () {
   const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
   const isLocal = LOCAL_HOSTS.includes(window.location.hostname);
 
-  // URL del backend de producción en Railway.
-  // Cambiar este valor cuando se tenga la URL definitiva del deployment.
-  const PRODUCTION_API_URL = 'https://wteu-api.up.railway.app';
-
   window.API_URL = isLocal
     ? 'http://localhost:3000'
-    : PRODUCTION_API_URL;
+    : window.location.origin;
 
   console.log('[config] API_URL =', window.API_URL);
 

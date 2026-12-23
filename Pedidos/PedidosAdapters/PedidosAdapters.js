@@ -78,11 +78,14 @@ async function subirImagenProducto(req, res, next) {
   try {
     const id = parseInt(req.params.id, 10);
     if (isNaN(id)) return res.status(400).json({ ok: false, mensaje: 'ID de producto inválido' });
-    if (!req.file) return res.status(400).json({ ok: false, mensaje: 'No se envió ninguna imagen' });
+    if (!req.file) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: 'Seleccioná una imagen JPEG, PNG o WebP de hasta 4 MiB',
+      });
+    }
 
-    // La URL de la imagen que guardaremos en la BD para servirla estáticamente
-    const url = `/uploads/${req.file.filename}`;
-    const imgGuardada = await agregarImagenProducto(id, url);
+    const imgGuardada = await agregarImagenProducto(id, req.file);
 
     return res.status(201).json({
       ok: true,
