@@ -71,7 +71,7 @@ async function webhook(req, res, next) {
     const type   = req.query.type || req.body?.type;
     const dataId = req.query['data.id'] || req.body?.data?.id;
     if (!firmaWebhookValida({ firma: req.get('x-signature'), requestId: req.get('x-request-id'), dataId })) {
-      console.error('[CU-021][webhook] Firma inválida, se rechaza. data.id:', dataId);
+      console.error('[CU-021][webhook] Firma inválida, se rechaza (revisar MP_WEBHOOK_SECRET). data.id:', dataId);
       return res.status(401).json({ ok: false, mensaje: 'Firma inválida' });
     }
     const resultado = await procesarWebhookMP({ type, data: { id: dataId } });
@@ -89,8 +89,17 @@ async function webhook(req, res, next) {
 // MP redirige al cliente aquí tras el intento de pago.
 // Redirigimos al frontend con el estado.
 // ─────────────────────────────────────────────────────────────────────────────
-function retornoMP(req, res) {
-  const { status, pedido_id } = req.query;
+async function retornoMP(req, res) {
+  const { status, pedido_id, payment_id } = req.query;
+  // Confirmar en el momento, sin esperar el webhook. No se confía en la URL: el estado,
+  // el monto y el pedido salen de consultar el pago en la API de MP.
+  if (/^\d+$/.test(payment_id)) {
+    try {
+      console.log('[CU-021][retorno]', await procesarWebhookMP({ type: 'payment', data: { id: payment_id } }));
+    } catch (err) {
+      console.error('[CU-021][retorno] Error:', err.message);
+    }
+  }
   // Redirigir a la pantalla de mis pedidos con un query param de resultado
   return res.redirect(
     `/Pedidos/PedidosPages/PedidosMisPedidos.html?pago=${status || 'pending'}&pedido=${pedido_id || ''}`
