@@ -129,6 +129,23 @@
     return null;
   }
 
+  // ── CU-021 — Link de Mercado Pago (null si falla: el pedido queda para pagar en Mis pedidos)
+  async function obtenerLinkDePago(pedidoId) {
+    try {
+      const resp = await fetch(`${window.API_URL}/api/v1/pagos/mp/preferencia`, {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pedido_id: pedidoId }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.mensaje);
+      return data.checkout_url;
+    } catch (err) {
+      console.error('[CU-021]', err);
+      return null;
+    }
+  }
+
   // ── CU-013 — Confirmar pedido ─────────────────────────────────────────────
   async function confirmarPedido() {
     const carrito = getCarrito();
@@ -182,9 +199,11 @@
         return;
       }
 
-      // CU-013 postcondición éxito: vaciar carrito local y redirigir
+      // CU-013 postcondición éxito: vaciar carrito local e ir a pagar (CU-021)
       localStorage.removeItem(CARRITO_KEY);
-      window.location.href = `/Pedidos/PedidosPages/PedidosMisPedidos.html?nuevo=${data.pedidoId}`;
+      if (btnConfirmar) btnConfirmar.textContent = 'Abriendo Mercado Pago...';
+      window.location.href = await obtenerLinkDePago(data.pedidoId) ||
+        `/Pedidos/PedidosPages/PedidosMisPedidos.html?nuevo=${data.pedidoId}`;
     } catch (err) {
       mostrarError('Error de conexión. Intentá nuevamente.');
       console.error('[CU-013]', err);
