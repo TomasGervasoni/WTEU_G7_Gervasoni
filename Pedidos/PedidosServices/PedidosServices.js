@@ -339,14 +339,23 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
     const lineas = [];
     for (const item of items) {
       const prodRes = await client.query(
-        'SELECT id, nombre, precio, activo FROM productos WHERE id = $1',
-        [item.producto_id]
+        `SELECT p.id, p.nombre, p.precio, p.activo,
+                COUNT(pv.color) > 0 AND NOT COALESCE(BOOL_OR(pv.color = $2), false) AS falta_color,
+                COUNT(pv.talle) > 0 AND NOT COALESCE(BOOL_OR(pv.talle = $3), false) AS falta_talle
+         FROM productos p
+         LEFT JOIN producto_variantes pv ON pv.producto_id = p.id
+         WHERE p.id = $1
+         GROUP BY p.id`,
+        [item.producto_id, item.color || null, item.talle || null]
       );
       const prod = prodRes.rows[0];
       const precio = Number(prod?.precio);
       const cantidad = Number(item.cantidad);
       if (!prod?.activo || !(precio > 0)) {
         throw Object.assign(new Error(`Producto "${item.nombre_producto || item.producto_id}" no disponible para compra online`), { status: 400 });
+      }
+      if (prod.falta_color || prod.falta_talle) {
+        throw Object.assign(new Error(`Falta elegir color o talle en "${prod.nombre}". Sacalo del carrito y volvé a agregarlo.`), { status: 400 });
       }
       if (!Number.isInteger(cantidad) || cantidad < 1) {
         throw Object.assign(new Error('La cantidad tiene que ser un número entero mayor a 0'), { status: 400 });
