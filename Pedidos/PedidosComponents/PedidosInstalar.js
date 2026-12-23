@@ -14,7 +14,7 @@
   function mostrar(texto, alInstalar) {
     document.body.insertAdjacentHTML('beforeend', `
     <div id="avisoInstalar" role="region" aria-label="Instalar la aplicación" class="fixed bottom-4 inset-x-4 sm:left-auto sm:w-96 z-40 flex items-center gap-3 p-3 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-xl">
-      <img src="/imagenes/app/icono-192.png" alt="" class="w-12 h-12 rounded-lg shrink-0">
+      <img src="/imagenes/app/town-192.png" alt="" class="w-12 h-12 rounded-lg shrink-0">
       <p class="flex-1 text-sm text-primary">${texto}</p>
       ${alInstalar ? '<button type="button" id="btnInstalar" class="px-4 py-3 bg-primary text-on-primary rounded text-label-sm font-label-sm uppercase">Instalar</button>' : ''}
       <button type="button" id="btnCerrarInstalar" aria-label="Cerrar" class="p-2 text-on-surface-variant"><span translate="no" class="material-symbols-outlined block" aria-hidden="true">close</span></button>
