@@ -496,16 +496,20 @@ async function obtenerMetricasVentas() {
   return { ventasMesActual, crecimientoVentas };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CU-025 — Serie del gráfico de ventas: un mes día por día (meses = 1) o los
-// últimos 6 / 12 meses mes por mes. Incluye los días y meses sin ventas.
-// ─────────────────────────────────────────────────────────────────────────────
-async function obtenerSerieVentas({ meses, mes }) {
+function validarPeriodo({ meses, mes }) {
   if (![1, 6, 12].includes(meses) || (mes && !/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes))) {
     const err = new Error('Período inválido');
     err.status = 400;
     throw err;
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-025 — Serie del gráfico de ventas: un mes día por día (meses = 1) o los
+// últimos 6 / 12 meses mes por mes. Incluye los días y meses sin ventas.
+// ─────────────────────────────────────────────────────────────────────────────
+async function obtenerSerieVentas({ meses, mes }) {
+  validarPeriodo({ meses, mes });
   const unidad = meses === 1 ? 'day' : 'month';
   const res = await pool.query(`
     WITH fin AS (SELECT COALESCE($1::timestamp, ${MES_ACTUAL}) AS mes),
@@ -523,6 +527,34 @@ async function obtenerSerieVentas({ meses, mes }) {
     LEFT JOIN ventas v ON v.fecha = s.fecha
     ORDER BY s.fecha
   `, [mes ? `${mes}-01` : null, meses, unidad]);
+  return res.rows;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-025 — Los 10 productos con más unidades vendidas en el mismo período del gráfico.
+// Cuenta los pedidos cobrados y no cancelados, por la fecha en que se cobraron. Lo que
+// un pedido manual describe a mano (sin producto del catálogo) se agrupa por su texto.
+// ─────────────────────────────────────────────────────────────────────────────
+async function obtenerMasVendidos({ meses, mes }) {
+  validarPeriodo({ meses, mes });
+  const res = await pool.query(`
+    WITH fin AS (SELECT COALESCE($1::timestamp, ${MES_ACTUAL}) AS mes),
+    cobrados AS (
+      SELECT pedido_id, MIN(${FECHA_VENTA}) AS fecha
+      FROM pagos WHERE estado = 'aprobado' GROUP BY pedido_id
+    )
+    SELECT COALESCE(pr.nombre, i.nombre_producto) AS nombre,
+           SUM(i.cantidad)::int AS unidades, SUM(i.subtotal)::float AS total
+    FROM fin
+    JOIN cobrados c ON c.fecha >= fin.mes - ($2::int - 1) * INTERVAL '1 month'
+                   AND c.fecha <  fin.mes + INTERVAL '1 month'
+    JOIN pedidos p ON p.id = c.pedido_id AND p.estado != 'cancelado'
+    JOIN pedido_items i ON i.pedido_id = p.id
+    LEFT JOIN productos pr ON pr.id = i.producto_id
+    GROUP BY i.producto_id, COALESCE(pr.nombre, i.nombre_producto)
+    ORDER BY unidades DESC, total DESC, nombre
+    LIMIT 10
+  `, [mes ? `${mes}-01` : null, meses]);
   return res.rows;
 }
 
@@ -553,5 +585,6 @@ module.exports = {
   listarPagosPedido,
   obtenerMetricasVentas,
   obtenerSerieVentas,
+  obtenerMasVendidos,
   obtenerEficienciaPagos,
 };

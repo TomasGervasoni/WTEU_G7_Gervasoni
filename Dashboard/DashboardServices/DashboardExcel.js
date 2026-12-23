@@ -51,7 +51,7 @@ function tabla(hoja, fila, columna, cabecera, filas, formatos = {}) {
 const grafico = (hoja, titulo, columnas, desdeFila, datos, posicion, formato = PESOS) =>
   ({ hoja: hoja.name, titulo, columnas, desdeFila, datos, posicion, formato });
 
-function hojaDelMes(libro, mes, pagos, pedidos, graficos) {
+function hojaDelMes(libro, mes, pagos, pedidos, masVendidos, graficos) {
   const hoja = libro.addWorksheet(nombreMes(mes), HOJA);
   [22, 18, 26, 18, 44, 16, 16, 24, 40].forEach((ancho, i) => { hoja.getColumn(i + 1).width = ancho; });
   hoja.getCell('A1').value = nombreMes(mes);
@@ -75,6 +75,14 @@ function hojaDelMes(libro, mes, pagos, pedidos, graficos) {
     grafico(hoja, 'Cobrado por día', ['K', 'L'], 4, porDia, [2, 2, 5, 19]),
     grafico(hoja, 'Pedidos por estado', ['A', 'B'], 12, porEstado, [5, 2, 9, 19], '0'),
   );
+
+  // Más vendidos: a la derecha de los datos por día
+  hoja.getColumn(14).width = 44;
+  hoja.getColumn(16).width = 16;
+  tabla(hoja, 3, 14, ['Productos más vendidos', 'Unidades', 'Monto'], masVendidos, { 2: PESOS });
+  if (masVendidos.length) {
+    graficos.push(grafico(hoja, 'Productos más vendidos (unidades)', ['N', 'O'], 4, masVendidos, [13, 15, 17, 34], '0'));
+  }
 
   hoja.getCell('A21').value = 'Cobros';
   hoja.getCell('A21').font  = { name: 'Calibri', size: 13, bold: true };
@@ -149,8 +157,9 @@ async function agregarGraficos(buffer, hojas, graficos) {
 /**
  * @param {Object[]} pedidos - Filas de listarPedidosAdmin()
  * @param {Object[]} pagos   - Filas de listarPagos({ estado: 'aprobado' })
+ * @param {Function} masVendidosDe - (mes 'AAAA-MM') => filas de obtenerMasVendidos()
  */
-async function armarExcelMensual(pedidos, pagos) {
+async function armarExcelMensual(pedidos, pagos, masVendidosDe) {
   const meses = [...new Set([...pedidos.map(p => mesDe(p.creado_en)), ...pagos.map(p => mesDe(p.actualizado_en))])].sort();
   if (meses.length === 0) meses.push(mesDe(new Date()));
 
@@ -178,6 +187,7 @@ async function armarExcelMensual(pedidos, pagos) {
     hojaDelMes(libro, mes,
       pagos.filter(p => mesDe(p.actualizado_en) === mes),
       pedidos.filter(p => mesDe(p.creado_en) === mes),
+      (await masVendidosDe(mes)).map(p => [p.nombre, p.unidades, p.total]),
       graficos);
   }
   return agregarGraficos(await libro.xlsx.writeBuffer(), libro.worksheets.map(h => h.name), graficos);
