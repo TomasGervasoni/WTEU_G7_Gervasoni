@@ -22,6 +22,14 @@
 
   console.log('[config] API_URL =', window.API_URL);
 
+  // Aplicación instalable: todas las páginas cargan este archivo, así van en un solo lugar
+  document.head.insertAdjacentHTML('beforeend', `
+    <link rel="manifest" href="/imagenes/app/manifest.webmanifest">
+    <link rel="icon" href="/imagenes/app/icono-192.png">
+    <link rel="apple-touch-icon" href="/imagenes/app/icono-180.png">
+    <meta name="apple-mobile-web-app-title" content="Town">
+    <meta name="theme-color" content="#000000">`);
+
   // Cada usuario tiene su carrito: al cambiar de usuario se guarda el del anterior y
   // vuelve el del nuevo. Lo que se cargó sin sesión se suma al del que ingresa.
   // shortcut: se guarda en este navegador, pasarlo a la base para verlo en otro dispositivo
