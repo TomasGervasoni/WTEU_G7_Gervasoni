@@ -36,10 +36,9 @@
           <div class="flex items-center">
             <span class="flex-1 h-0.5 ${i === 0 ? 'bg-transparent' : i <= actual ? 'bg-secondary' : 'bg-outline-variant'}"></span>
             <span class="w-7 h-7 shrink-0 rounded-full border-2 flex items-center justify-center text-[11px] font-bold ${
-              i < actual ? 'bg-secondary border-secondary text-on-secondary'
-              : i === actual ? 'bg-primary border-primary text-on-primary'
+              i <= actual ? 'bg-secondary border-secondary text-on-secondary'
               : 'bg-surface-container-lowest border-outline-variant text-on-surface-variant'}">${
-              i < actual ? '<span translate="no" class="material-symbols-outlined text-[16px]">check</span>' : i + 1}</span>
+              i <= actual ? '<span translate="no" class="material-symbols-outlined text-[16px]">check</span>' : i + 1}</span>
             <span class="flex-1 h-0.5 ${i === PASOS.length - 1 ? 'bg-transparent' : i < actual ? 'bg-secondary' : 'bg-outline-variant'}"></span>
           </div>
           <span class="block mt-1 font-label-sm text-[11px] leading-tight ${i === actual ? 'font-bold text-primary' : 'text-on-surface-variant'}">${ESTADOS_DISPLAY[paso].label}</span>
