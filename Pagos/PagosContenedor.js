@@ -23,6 +23,14 @@ router.post(
   adapters.registrarManual
 );
 
+// CU-013 + CU-020 — Registrar una venta hecha fuera de la tienda (pedido + cobro)
+router.post(
+  '/admin/venta',
+  requireAuth,
+  requireRole('administrador'),
+  adapters.registrarVenta
+);
+
 // CU-022 — Validar pago MP manualmente
 router.put(
   '/admin/:pagoId/validar',

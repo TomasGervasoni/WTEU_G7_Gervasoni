@@ -8,6 +8,7 @@
 
 const {
   registrarPagoManual,
+  registrarVentaManual,
   crearPreferenciaMercadoPago,
   procesarWebhookMP,
   firmaWebhookValida,
@@ -163,8 +164,25 @@ async function historialPedido(req, res, next) {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/v1/pagos/admin/venta — CU-013 + CU-020 (admin)
+// ─────────────────────────────────────────────────────────────────────────────
+async function registrarVenta(req, res, next) {
+  try {
+    const { datosCliente, items, metodo } = req.body;
+    if (!datosCliente || !Array.isArray(items)) {
+      return res.status(400).json({ ok: false, mensaje: 'datosCliente e items son obligatorios' });
+    }
+    const venta = await registrarVentaManual({ adminId: req.usuario.id, datosCliente, items, metodo });
+    return res.status(201).json({ ok: true, ...venta });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   registrarManual,
+  registrarVenta,
   crearPreferencia,
   webhook,
   retornoMP,

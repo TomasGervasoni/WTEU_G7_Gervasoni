@@ -316,7 +316,9 @@ async function obtenerCarritoUsuario(usuarioId) {
 // → elimina carrito temporal → COMMIT.
 // Solo limpia el carrito si todo salió bien (ROLLBACK en caso contrario).
 // ─────────────────────────────────────────────────────────────────────────────
-async function generarPedido({ usuarioId, datosCliente, items }) {
+// ventaManual: la carga un admin (ej. venta por WhatsApp). Puede fijar el precio, vender
+// personalizados y no necesita el email ni el WhatsApp del cliente.
+async function generarPedido({ usuarioId, datosCliente, items, ventaManual = false }) {
   if (!items || items.length === 0) {
     const err = new Error('El carrito está vacío');
     err.status = 400;
@@ -324,11 +326,11 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
   }
 
   const {
-    nombre_cliente, cuil, whatsapp, email, direccion, codigo_postal
+    nombre_cliente, cuil, whatsapp, email, direccion, codigo_postal, notas
   } = datosCliente;
 
-  if (!nombre_cliente || !whatsapp || !email) {
-    const err = new Error('nombre_cliente, whatsapp y email son obligatorios');
+  if (!nombre_cliente || (!ventaManual && (!whatsapp || !email))) {
+    const err = new Error(ventaManual ? 'Falta el nombre del cliente' : 'nombre_cliente, whatsapp y email son obligatorios');
     err.status = 400;
     throw err;
   }
@@ -337,7 +339,7 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
   try {
     await client.query('BEGIN');
 
-    // El precio sale siempre de la base: el que manda el navegador se puede alterar
+    // En la tienda el precio sale siempre de la base: el que manda el navegador se puede alterar
     const lineas = [];
     for (const item of items) {
       const prodRes = await client.query(
@@ -351,17 +353,20 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
         [item.producto_id, item.color || null, item.talle || null]
       );
       const prod = prodRes.rows[0];
-      const precio = Number(prod?.precio);
+      const precio = ventaManual ? Math.round(Number(item.precio_unitario) * 100) / 100 : Number(prod?.precio);
       const cantidad = Number(item.cantidad);
+      if (ventaManual && prod && !(precio > 0)) {
+        throw Object.assign(new Error(`Falta el precio de "${prod.nombre}"`), { status: 400 });
+      }
       if (!prod?.activo || !(precio > 0)) {
         throw Object.assign(new Error(`Producto "${item.nombre_producto || item.producto_id}" no disponible para compra online`), { status: 400 });
       }
       // Misma regla que esPersonalizado en PedidosProductoCard.js
-      if (/personaliz/i.test(`${prod.categoria} ${prod.nombre}`)) {
+      if (!ventaManual && /personaliz/i.test(`${prod.categoria} ${prod.nombre}`)) {
         throw Object.assign(new Error(`"${prod.nombre}" es personalizado y se coordina por WhatsApp. Sacalo del carrito para seguir.`), { status: 400 });
       }
       if (prod.falta_color || prod.falta_talle) {
-        throw Object.assign(new Error(`Falta elegir color o talle en "${prod.nombre}". Sacalo del carrito y volvé a agregarlo.`), { status: 400 });
+        throw Object.assign(new Error(`Falta elegir color o talle en "${prod.nombre}".${ventaManual ? '' : ' Sacalo del carrito y volvé a agregarlo.'}`), { status: 400 });
       }
       if (!Number.isInteger(cantidad) || cantidad < 1) {
         throw Object.assign(new Error('La cantidad tiene que ser un número entero mayor a 0'), { status: 400 });
@@ -373,11 +378,12 @@ async function generarPedido({ usuarioId, datosCliente, items }) {
     // Crear pedido en estado 'pendiente'
     const pedidoRes = await client.query(
       `INSERT INTO pedidos
-         (usuario_id, nombre_cliente, cuil, whatsapp, email, direccion, codigo_postal, estado, total)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'pendiente',$8)
+         (usuario_id, nombre_cliente, cuil, whatsapp, email, direccion, codigo_postal, estado, total, notas)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'pendiente',$8,$9)
        RETURNING id`,
-      [usuarioId, nombre_cliente, cuil || null, whatsapp,
-       email, direccion || null, codigo_postal || null, total]
+      [usuarioId, nombre_cliente, cuil || null, whatsapp || null,
+       email || null, direccion || null, codigo_postal || null, total,
+       ventaManual ? ['Venta cargada a mano', notas].filter(Boolean).join(': ') : null]
     );
     const pedidoId = pedidoRes.rows[0].id;
 
@@ -520,7 +526,7 @@ async function listarPedidosAdmin({ filtroFecha = null, busqueda = '' } = {}) {
   const res = await pool.query(
     `SELECT
        p.id, p.estado, p.total, p.creado_en,
-       p.nombre_cliente, p.cuil, p.whatsapp, p.email, p.direccion,
+       p.nombre_cliente, p.cuil, p.whatsapp, p.email, p.direccion, p.notas,
        u.usuario AS usuario_login,
        COALESCE(
          json_agg(

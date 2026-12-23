@@ -137,7 +137,7 @@
           <div class="flex-1">
             <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">Cliente</p>
             <p class="font-body-md font-semibold text-primary">${escHtml(p.nombre_cliente)}</p>
-            ${p.usuario_login ? `<p class="text-xs text-on-surface-variant">@${escHtml(p.usuario_login)}</p>` : ''}
+            ${p.usuario_login ? `<p class="text-xs text-on-surface-variant">${p.notas ? 'Cargado por ' : ''}@${escHtml(p.usuario_login)}</p>` : ''}
             ${p.whatsapp ? `<p class="text-xs text-on-surface-variant mt-1">📱 ${escHtml(p.whatsapp)}</p>` : ''}
             ${p.email    ? `<p class="text-xs text-on-surface-variant">✉ ${escHtml(p.email)}</p>` : ''}
           </div>
@@ -149,6 +149,7 @@
                 ${escHtml(i.nombre_producto)} — × ${i.cantidad}
                 ${i.color ? `<span class="text-on-surface-variant">(${escHtml(i.color)}${i.talle ? ' / ' + escHtml(i.talle) : ''})</span>` : ''}
               </p>`).join('')}
+              ${p.notas ? `<p class="text-xs text-on-surface-variant pt-2 [overflow-wrap:anywhere]">${escHtml(p.notas)}</p>` : ''}
               ${items.length > 3 ? `<p class="text-xs text-on-surface-variant">+${items.length - 3} más...</p>` : ''}
             </div>
           </div>
@@ -238,6 +239,9 @@
       btn.disabled = false;
     }
   });
+
+  // ── CU-013 + CU-020 — Registrar una venta hecha fuera de la tienda ────────
+  iniciarVentaManual(document.getElementById('btnNuevaVenta'), escHtml, () => { cargarKPIs(); cargarPedidos(); });
 
   // ── CU-016 — Cambiar estado ───────────────────────────────────────────────
   async function cambiarEstado(btn) {
