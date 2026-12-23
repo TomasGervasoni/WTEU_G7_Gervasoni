@@ -23,7 +23,7 @@ router.post(
   adapters.registrarManual
 );
 
-// CU-013 + CU-020 — Registrar una venta hecha fuera de la tienda (pedido + cobro)
+// CU-013 + CU-020 — Registrar un pedido hecho fuera de la tienda (y su cobro, si ya pagó)
 router.post(
   '/admin/venta',
   requireAuth,

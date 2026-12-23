@@ -27,6 +27,15 @@ const TRANSICIONES_VALIDAS = {
   cancelado:      [],   // estado final
 };
 
+// CU-016 — Lo que hace falta tener para armar un pedido
+const PREPARACION = ['ropa_base', 'dtf', 'disenos'];
+function validarPreparacion(listos) {
+  if (!Array.isArray(listos) || !listos.every(l => PREPARACION.includes(l))) {
+    throw Object.assign(new Error('Preparación inválida'), { status: 400 });
+  }
+  return [...new Set(listos)];
+}
+
 // Búsqueda de productos: cada palabra puede estar en cualquier parte del nombre o la
 // categoría, en cualquier orden y sin importar acentos ("dama remera", "basica").
 const TEXTO_PRODUCTO = `TRANSLATE(LOWER(p.nombre || ' ' || COALESCE(p.categoria, '')), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunaeiouun')`;
@@ -317,8 +326,10 @@ async function obtenerCarritoUsuario(usuarioId) {
 // Solo limpia el carrito si todo salió bien (ROLLBACK en caso contrario).
 // ─────────────────────────────────────────────────────────────────────────────
 // ventaManual: la carga un admin (ej. venta por WhatsApp). Puede fijar el precio, vender
-// personalizados y no necesita el email ni el WhatsApp del cliente.
-async function generarPedido({ usuarioId, datosCliente, items, ventaManual = false }) {
+// personalizados o algo que no está en el catálogo (item.detalle), y dejar color, talle,
+// email y WhatsApp sin completar.
+async function generarPedido({ usuarioId, datosCliente, items, ventaManual = false, preparacion = [] }) {
+  const listos = validarPreparacion(preparacion);
   if (!items || items.length === 0) {
     const err = new Error('El carrito está vacío');
     err.status = 400;
@@ -352,11 +363,15 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
          GROUP BY p.id`,
         [item.producto_id, item.color || null, item.talle || null]
       );
-      const prod = prodRes.rows[0];
+      const prod = prodRes.rows[0] || (ventaManual && !item.producto_id && item.detalle ? { id: null, nombre: '', activo: true } : undefined);
+      const nombre = ventaManual ? [prod?.nombre, item.detalle].filter(Boolean).join(' — ') : prod?.nombre;
       const precio = ventaManual ? Math.round(Number(item.precio_unitario) * 100) / 100 : Number(prod?.precio);
       const cantidad = Number(item.cantidad);
       if (ventaManual && prod && !(precio > 0)) {
-        throw Object.assign(new Error(`Falta el precio de "${prod.nombre}"`), { status: 400 });
+        throw Object.assign(new Error(`Falta el precio de "${nombre}"`), { status: 400 });
+      }
+      if (ventaManual && nombre.length > 150) {
+        throw Object.assign(new Error('El detalle del producto es muy largo'), { status: 400 });
       }
       if (!prod?.activo || !(precio > 0)) {
         throw Object.assign(new Error(`Producto "${item.nombre_producto || item.producto_id}" no disponible para compra online`), { status: 400 });
@@ -365,38 +380,38 @@ async function generarPedido({ usuarioId, datosCliente, items, ventaManual = fal
       if (!ventaManual && /personaliz/i.test(`${prod.categoria} ${prod.nombre}`)) {
         throw Object.assign(new Error(`"${prod.nombre}" es personalizado y se coordina por WhatsApp. Sacalo del carrito para seguir.`), { status: 400 });
       }
-      if (prod.falta_color || prod.falta_talle) {
+      if ((prod.falta_color && (!ventaManual || item.color)) || (prod.falta_talle && (!ventaManual || item.talle))) {
         throw Object.assign(new Error(`Falta elegir color o talle en "${prod.nombre}".${ventaManual ? '' : ' Sacalo del carrito y volvé a agregarlo.'}`), { status: 400 });
       }
       if (!Number.isInteger(cantidad) || cantidad < 1) {
         throw Object.assign(new Error('La cantidad tiene que ser un número entero mayor a 0'), { status: 400 });
       }
-      lineas.push({ item, prod, precio, cantidad });
+      lineas.push({ item, prod, nombre, precio, cantidad });
     }
     const total = lineas.reduce((s, l) => s + l.precio * l.cantidad, 0);
 
     // Crear pedido en estado 'pendiente'
     const pedidoRes = await client.query(
       `INSERT INTO pedidos
-         (usuario_id, nombre_cliente, cuil, whatsapp, email, direccion, codigo_postal, estado, total, notas)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'pendiente',$8,$9)
+         (usuario_id, nombre_cliente, cuil, whatsapp, email, direccion, codigo_postal, estado, total, notas, preparacion)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'pendiente',$8,$9,$10)
        RETURNING id`,
       [usuarioId, nombre_cliente, cuil || null, whatsapp || null,
        email || null, direccion || null, codigo_postal || null, total,
-       ventaManual ? ['Venta cargada a mano', notas].filter(Boolean).join(': ') : null]
+       ventaManual ? ['Cargado a mano', notas].filter(Boolean).join(': ') : null, listos]
     );
     const pedidoId = pedidoRes.rows[0].id;
 
     // Insertar items desnormalizando datos del producto al momento de la compra
     // En este modelo de negocio (impresión DTF bajo demanda), no hay stock pre-fabricado.
     // Guardamos el color y talle que eligió el cliente como datos de personalización.
-    for (const { item, prod, precio, cantidad } of lineas) {
+    for (const { item, prod, nombre, precio, cantidad } of lineas) {
       await client.query(
         `INSERT INTO pedido_items
            (pedido_id, producto_id, nombre_producto, imagen_url, color, talle,
             precio_unitario, cantidad, subtotal)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-        [pedidoId, prod.id, prod.nombre,
+        [pedidoId, prod.id, nombre,
          item.imagen_url || null, item.color || null, item.talle || null,
          precio, cantidad, precio * cantidad]
       );
@@ -526,7 +541,7 @@ async function listarPedidosAdmin({ filtroFecha = null, busqueda = '' } = {}) {
   const res = await pool.query(
     `SELECT
        p.id, p.estado, p.total, p.creado_en,
-       p.nombre_cliente, p.cuil, p.whatsapp, p.email, p.direccion, p.notas,
+       p.nombre_cliente, p.cuil, p.whatsapp, p.email, p.direccion, p.notas, p.preparacion,
        u.usuario AS usuario_login,
        COALESCE(
          json_agg(
@@ -595,6 +610,20 @@ async function actualizarEstadoPedido(pedidoId, nuevoEstado) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// CU-016 — Tildar lo que ya está listo de un pedido (admin)
+// ─────────────────────────────────────────────────────────────────────────────
+async function actualizarPreparacion(pedidoId, listos) {
+  const res = await pool.query(
+    `UPDATE pedidos SET preparacion = $1, actualizado_en = NOW()
+     WHERE id = $2 AND estado != '__carrito__'
+     RETURNING id, preparacion`,
+    [validarPreparacion(listos), pedidoId]
+  );
+  if (res.rows.length === 0) throw Object.assign(new Error('Pedido no encontrado'), { status: 404 });
+  return res.rows[0];
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // CU-024 — Métricas para el Dashboard
 // ─────────────────────────────────────────────────────────────────────────────
 async function obtenerMetricasPedidos() {
@@ -633,6 +662,7 @@ module.exports = {
   listarPedidosAdmin,
   // CU-016
   actualizarEstadoPedido,
+  actualizarPreparacion,
   // CU-024 (Dashboard)
   obtenerMetricasPedidos,
   // Diagrama de estados exportado para uso del frontend

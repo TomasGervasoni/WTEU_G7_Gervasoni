@@ -46,6 +46,16 @@
       </ol>`;
   }
 
+  // ── CU-016 — Lo que hace falta para armar el pedido (tildado = listo) ─────
+  const casillasPreparacion = p => `
+    <fieldset class="flex flex-wrap items-center gap-x-5 gap-y-2" data-id="${p.id}">
+      <legend class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">¿Qué está listo?</legend>
+      ${Object.entries(PREPARACION).map(([clave, texto]) => `
+      <label class="flex items-center gap-2 py-1 text-sm text-primary">
+        <input type="checkbox" value="${clave}" class="casilla-preparacion w-5 h-5 rounded border-outline text-secondary focus:ring-secondary" ${p.preparacion.includes(clave) ? 'checked' : ''}>${texto}
+      </label>`).join('')}
+    </fieldset>`;
+
   // ── Estado de la página ───────────────────────────────────────────────────
   let filtroActual  = null;  // null | 'semana' | 'mes'
   let busquedaActual = '';
@@ -144,13 +154,12 @@
           <div class="flex-1">
             <p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-2">Ítems (${items.length})</p>
             <div class="space-y-1">
-              ${items.slice(0, 3).map(i => `
-              <p class="text-sm text-primary truncate">
-                ${escHtml(i.nombre_producto)} — × ${i.cantidad}
-                ${i.color ? `<span class="text-on-surface-variant">(${escHtml(i.color)}${i.talle ? ' / ' + escHtml(i.talle) : ''})</span>` : ''}
+              ${items.map(i => `
+              <p class="text-sm text-primary [overflow-wrap:anywhere]">
+                <strong>${i.cantidad} ×</strong> ${escHtml(i.nombre_producto)}
+                ${i.color || i.talle ? `<span class="text-on-surface-variant">(${[i.color, i.talle].filter(Boolean).map(escHtml).join(' / ')})</span>` : ''}
               </p>`).join('')}
               ${p.notas ? `<p class="text-xs text-on-surface-variant pt-2 [overflow-wrap:anywhere]">${escHtml(p.notas)}</p>` : ''}
-              ${items.length > 3 ? `<p class="text-xs text-on-surface-variant">+${items.length - 3} más...</p>` : ''}
             </div>
           </div>
         </div>
@@ -158,6 +167,7 @@
         <!-- Footer: recorrido del pedido + próximo paso, y cancelar aparte -->
         <div class="px-6 py-4 border-t border-outline-variant space-y-4">
           ${p.estado === 'cancelado' ? '' : recorridoEstados(p.estado)}
+          ${['pendiente', 'confirmado', 'en_preparacion'].includes(p.estado) ? casillasPreparacion(p) : ''}
           ${esFinal ? `
           <p class="font-label-sm text-label-sm text-on-surface-variant italic">${p.estado === 'cancelado' ? 'Pedido cancelado' : 'Pedido finalizado'}</p>` : `
           ${p.estado === 'pendiente' ? '<p class="text-xs text-on-surface-variant">Se confirma solo cuando Mercado Pago aprueba el pago. Si cobraste por transferencia o en efectivo, confirmalo acá.</p>' : ''}
@@ -180,6 +190,27 @@
       btn.addEventListener('click', () => btn.dataset.estado === 'confirmado' ? abrirCobro(btn.dataset) : cambiarEstado(btn));
     });
   }
+
+  listaPedidos?.addEventListener('change', async e => {
+    if (!e.target.matches('.casilla-preparacion')) return;
+    const grupo = e.target.closest('fieldset');
+    const listos = [...grupo.querySelectorAll(':checked')].map(c => c.value);
+    grupo.disabled = true; // de a un cambio por vez, así no se pisan
+    try {
+      const resp = await fetch(`${window.API_URL}/api/v1/pedidos/admin/${grupo.dataset.id}/preparacion`, {
+        method:      'PUT',
+        credentials: 'include',
+        headers:     { 'Content-Type': 'application/json' },
+        body:        JSON.stringify({ listos }),
+      });
+      if (!resp.ok) throw new Error((await resp.json()).mensaje);
+    } catch (err) {
+      e.target.checked = !e.target.checked;
+      alert(`No se guardó: ${err.message}`);
+    } finally {
+      grupo.disabled = false;
+    }
+  });
 
   // ── CU-020 — Confirmar a mano = registrar la plata recibida ───────────────
   // cross-module: el pago lo guarda Pagos, que además confirma el pedido
@@ -240,7 +271,7 @@
     }
   });
 
-  // ── CU-013 + CU-020 — Registrar una venta hecha fuera de la tienda ────────
+  // ── CU-013 + CU-020 — Registrar un pedido hecho fuera de la tienda ────────
   iniciarVentaManual(document.getElementById('btnNuevaVenta'), escHtml, () => { cargarKPIs(); cargarPedidos(); });
 
   // ── CU-016 — Cambiar estado ───────────────────────────────────────────────
