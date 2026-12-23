@@ -46,8 +46,8 @@ async function listarProductos(busqueda = '') {
        p.activo,
        -- Imagen principal
        (SELECT url FROM producto_imagenes
-        WHERE producto_id = p.id AND es_principal = true
-        LIMIT 1)                                          AS imagen_principal,
+        WHERE producto_id = p.id
+        ORDER BY es_principal DESC, orden, id LIMIT 1)                                          AS imagen_principal,
        -- Variantes disponibles como JSON agregado
        COALESCE(
          json_agg(
@@ -82,7 +82,7 @@ async function listarProductosAdmin(busqueda = '') {
     `SELECT
        p.id, p.nombre, p.descripcion, p.categoria, p.tipo_tela, p.precio, p.activo,
        (SELECT url FROM producto_imagenes
-        WHERE producto_id = p.id AND es_principal = true LIMIT 1) AS imagen_principal,
+        WHERE producto_id = p.id ORDER BY es_principal DESC, orden, id LIMIT 1) AS imagen_principal,
        (SELECT COUNT(*) FROM producto_imagenes WHERE producto_id = p.id)::int AS total_imagenes
      FROM productos p
      WHERE ($1::text IS NULL OR p.nombre ILIKE $1)
@@ -105,14 +105,14 @@ async function obtenerProductoPorId(id) {
            ORDER BY pv.color, pv.talle
          ) FILTER (WHERE pv.id IS NOT NULL), '[]'
        ) AS variantes,
-       COALESCE(
-          json_agg(
-            DISTINCT jsonb_build_object('id', pi2.id, 'url', pi2.url, 'es_principal', pi2.es_principal, 'orden', pi2.orden)
-          ) FILTER (WHERE pi2.id IS NOT NULL), '[]'
+       COALESCE((
+          SELECT json_agg(
+            json_build_object('id', pi2.id, 'url', pi2.url, 'es_principal', pi2.es_principal, 'orden', pi2.orden)
+            ORDER BY pi2.es_principal DESC, pi2.orden, pi2.id
+          ) FROM producto_imagenes pi2 WHERE pi2.producto_id = p.id), '[]'
         ) AS imagenes
      FROM productos p
      LEFT JOIN producto_variantes pv ON pv.producto_id = p.id
-     LEFT JOIN producto_imagenes  pi2 ON pi2.producto_id = p.id
      WHERE p.id = $1
      GROUP BY p.id`,
     [id]
@@ -176,8 +176,9 @@ async function agregarImagenProducto(productoId, file) {
   const imagen = await subirImagenProductoCloudinary(file);
   try {
     const res = await pool.query(
-      `INSERT INTO producto_imagenes (producto_id, url, cloudinary_public_id)
-       VALUES ($1, $2, $3) RETURNING id, url`,
+      `INSERT INTO producto_imagenes (producto_id, url, cloudinary_public_id, orden)
+       VALUES ($1, $2, $3, (SELECT COALESCE(MAX(orden), 0) + 1 FROM producto_imagenes WHERE producto_id = $1))
+       RETURNING id, url`,
       [productoId, imagen.url, imagen.publicId]
     );
     return res.rows[0];
@@ -189,6 +190,21 @@ async function agregarImagenProducto(productoId, file) {
     }
     throw err;
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CU-011 (admin) — Ordenar las imágenes de un producto (la primera es la principal)
+// ─────────────────────────────────────────────────────────────────────────────
+async function ordenarImagenesProducto(productoId, ids) {
+  const res = await pool.query(
+    `UPDATE producto_imagenes
+     SET orden        = COALESCE(array_position($2::int[], id), cardinality($2::int[]) + 1),
+         es_principal = (id = ($2::int[])[1])
+     WHERE producto_id = $1
+       AND EXISTS (SELECT 1 FROM producto_imagenes WHERE producto_id = $1 AND id = ($2::int[])[1])`,
+    [productoId, ids]
+  );
+  return res.rowCount > 0;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -628,4 +644,5 @@ module.exports = {
   TRANSICIONES_VALIDAS,
   agregarImagenProducto,
   eliminarImagenProducto,
+  ordenarImagenesProducto,
 };

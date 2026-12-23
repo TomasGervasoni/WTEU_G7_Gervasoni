@@ -123,6 +123,27 @@
     select.required = valores.length > 0;
     select.parentElement.hidden = valores.length === 0;
   };
+  // Muestra la principal al instante y suma las demás cuando llegan
+  const foto       = document.getElementById('varianteFoto');
+  const miniaturas = document.getElementById('varianteMiniaturas');
+  async function mostrarFotos(producto) {
+    foto.src = producto.imagen_principal || 'https://placehold.co/400x400/eceef0/45464c?text=Sin+imagen';
+    foto.alt = producto.nombre;
+    miniaturas.innerHTML = '';
+    const resp = await fetch(`${window.API_URL}/api/v1/pedidos/productos/${producto.id}`).catch(() => null);
+    if (!resp?.ok) return;
+    const { imagenes } = (await resp.json()).producto;
+    if (elegido !== producto || imagenes.length < 2) return;
+    miniaturas.innerHTML = imagenes.map((img, i) => `
+      <button type="button" class="shrink-0 w-14 h-14 rounded overflow-hidden border border-outline-variant" aria-label="Ver foto ${i + 1}">
+        <img src="${escHtml(img.url)}" alt="" class="w-full h-full object-cover">
+      </button>`).join('');
+  }
+  miniaturas.addEventListener('click', e => {
+    const img = e.target.closest('button')?.querySelector('img');
+    if (img) foto.src = img.src;
+  });
+
   const talles = color => unicos(elegido.variantes.filter(v => !color || v.color === color).map(v => v.talle))
     .sort((a, b) => pesoTalle(a) - pesoTalle(b));
 
@@ -133,6 +154,7 @@
     document.getElementById('varianteNombre').textContent = elegido.nombre;
     llenar(elColor, unicos(elegido.variantes.map(v => v.color)));
     llenar(elTalle, talles(elColor.value));
+    mostrarFotos(elegido);
     dialogo.showModal();
   });
 
