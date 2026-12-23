@@ -22,44 +22,44 @@
   const modalHTML = `
   <div id="modalProducto" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm" style="display:none!important">
     <div class="bg-surface-container-lowest border border-outline-variant shadow-xl w-full max-w-lg mx-4 rounded-lg max-h-[90dvh] overflow-y-auto">
-      <div class="flex justify-between items-center px-6 py-4 border-b border-outline-variant bg-surface-bright">
-        <h2 id="modalProductoTitulo" class="font-headline-md text-headline-md text-primary">Nuevo producto</h2>
+      <div class="flex justify-between items-center px-4 py-2 sm:px-6 sm:py-4 border-b border-outline-variant bg-surface-bright">
+        <h2 id="modalProductoTitulo" class="font-headline-md text-lg font-semibold sm:text-headline-md text-primary">Nuevo producto</h2>
         <button id="btnCerrarModalProducto" class="p-2 hover:bg-surface-variant rounded-full">
           <span translate="no" class="material-symbols-outlined">close</span>
         </button>
       </div>
-      <form id="formProducto" class="p-6 space-y-4 overflow-y-auto max-h-[70vh]">
+      <form id="formProducto" class="p-4 space-y-3 sm:p-6 sm:space-y-4 overflow-y-auto max-h-[calc(90dvh-4rem)] sm:max-h-[70vh]">
         <input type="hidden" id="prodId">
         <div>
-          <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Nombre *</label>
-          <input id="prodNombre" type="text" required class="w-full border border-outline-variant px-3 py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
+          <label class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Nombre *</label>
+          <input id="prodNombre" type="text" required class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
         </div>
         <div>
-          <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Descripción</label>
-          <textarea id="prodDescripcion" rows="3" class="w-full border border-outline-variant px-3 py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest resize-none"></textarea>
+          <label class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Descripción</label>
+          <textarea id="prodDescripcion" rows="3" class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest resize-none"></textarea>
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Categoría</label>
-            <input id="prodCategoria" type="text" class="w-full border border-outline-variant px-3 py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
+            <label class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Categoría</label>
+            <input id="prodCategoria" type="text" class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
           </div>
           <div>
-            <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Tipo de tela</label>
-            <input id="prodTela" type="text" class="w-full border border-outline-variant px-3 py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
+            <label class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Tipo de tela</label>
+            <input id="prodTela" type="text" class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
           </div>
         </div>
         <div>
-          <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">Precio *</label>
-          <input id="prodPrecio" type="number" min="0" step="0.01" required class="w-full border border-outline-variant px-3 py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
+          <label class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase mb-1">Precio *</label>
+          <input id="prodPrecio" type="number" min="0" step="0.01" required class="w-full border border-outline-variant px-2 py-1 sm:px-3 sm:py-2 font-body-md focus:border-primary outline-none transition-colors rounded-sm bg-surface-container-lowest">
         </div>
         <!-- Editor multimedia estilo Shopify -->
         <div id="modalImagenesZona" class="border-t border-outline-variant pt-4 mt-4 rounded-md">
           <div class="flex justify-between items-center mb-2">
-            <label class="block font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Imágenes / Multimedia</label>
+            <label class="block font-label-sm text-[10px] sm:text-label-sm text-on-surface-variant uppercase font-bold">Imágenes / Multimedia</label>
             <span id="modalImagenEstado" class="text-xs text-secondary font-medium"></span>
           </div>
           <div id="modalImagenesGrid" class="grid grid-cols-4 gap-3"></div>
-          <p class="mt-2 text-xs text-on-surface-variant">Arrastrá fotos desde una carpeta hasta acá. Mové las miniaturas para ordenarlas: la primera es la principal.</p>
+          <p class="mt-2 text-[11px] sm:text-xs text-on-surface-variant">Arrastrá fotos desde una carpeta hasta acá. Mové las miniaturas para ordenarlas: la primera es la principal.</p>
           <input type="file" id="inputModalSubirImagen" accept="image/jpeg,image/png,image/webp" multiple class="hidden">
         </div>
         <div id="prodErrorModal" class="p-3 bg-error-container text-on-error-container text-sm rounded-sm" style="display:none"></div>

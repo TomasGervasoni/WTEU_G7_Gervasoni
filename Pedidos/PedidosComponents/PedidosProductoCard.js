@@ -70,7 +70,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
         ${escHtml(producto.nombre)}
       </a>
       ${producto.categoria
-        ? `<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">${escHtml(producto.categoria)}</span>`
+        ? `<span class="font-label-sm text-label-sm text-on-surface-variant uppercase [overflow-wrap:anywhere]">${escHtml(producto.categoria)}</span>`
         : ''}
       <span class="font-headline-md text-headline-md text-primary mt-1">${esConsulta(producto) ? RANGO_CONSULTA : `$${Number(producto.precio).toFixed(2)}`}</span>
     </div>
@@ -102,7 +102,7 @@ function tarjetaProductoAdmin(producto, escHtml) {
       <div class="flex items-start justify-between gap-4 flex-wrap">
         <div class="min-w-0">
           <h3 class="font-body-md font-semibold text-primary truncate">${escHtml(producto.nombre)}</h3>
-          <p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">
+          <p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5 [overflow-wrap:anywhere]">
             ${producto.categoria ? escHtml(producto.categoria) : ''} ${producto.tipo_tela ? '· ' + escHtml(producto.tipo_tela) : ''}
           </p>
         </div>
