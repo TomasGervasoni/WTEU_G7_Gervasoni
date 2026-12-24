@@ -35,7 +35,7 @@
   }
 
   // Referencias seguras por ID
-  const imgPrincipal       = document.getElementById('imagenPrincipal');
+  const galeria            = document.getElementById('galeria');
   const contenedorNombre   = document.getElementById('productoNombre');
   const contenedorPrecio   = document.getElementById('productoPrecio');
   const contenedorDesc     = document.getElementById('productoDescripcion');
@@ -75,33 +75,37 @@
 
     // Imágenes
     const imagenes = Array.isArray(p.imagenes) ? p.imagenes : [];
-    const imgPrincipalUrl = imagenes.find(i => i.es_principal)?.url ||
-      imagenes[0]?.url || 'https://placehold.co/600x750/eceef0/45464c?text=Sin+imagen';
-    imagenActual = imgPrincipalUrl;
+    const urls = imagenes.length ? imagenes.map(i => i.url) : ['https://placehold.co/600x750/eceef0/45464c?text=Sin+imagen'];
+    const inicial = Math.max(0, imagenes.findIndex(i => i.es_principal));
 
-    if (imgPrincipal) {
-      imgPrincipal.src = imgPrincipalUrl;
-      imgPrincipal.alt = p.nombre;
-    }
+    // Se ven enteras, sin recortar el diseño; el deslizado es el del navegador
+    galeria.innerHTML = urls.map((url, idx) => `
+      <img src="${escHtml(url)}" alt="${escHtml(p.nombre)}${urls.length > 1 ? `, foto ${idx + 1} de ${urls.length}` : ''}"
+        class="w-full h-full shrink-0 snap-center snap-always object-contain" ${idx === inicial ? '' : 'loading="lazy"'}>`).join('');
 
     // Actualizar thumbnails (reemplazar los hardcodeados de Stitch)
     if (thumbnailsWrap && imagenes.length > 0) {
       thumbnailsWrap.innerHTML = imagenes.map((img, idx) => `
-        <button class="thumb-btn flex-shrink-0 w-16 h-16 rounded border-2 ${idx === 0 ? 'border-primary' : 'border-outline-variant'} overflow-hidden transition-all"
-          data-url="${escHtml(img.url)}">
+        <button class="thumb-btn flex-shrink-0 w-16 h-16 rounded border-2 border-outline-variant overflow-hidden transition-all">
           <img src="${escHtml(img.url)}" class="w-full h-full object-cover" alt="Vista ${idx + 1}" loading="lazy">
         </button>`).join('');
 
-      thumbnailsWrap.querySelectorAll('.thumb-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (imgPrincipal) imgPrincipal.src = btn.dataset.url;
-          imagenActual = btn.dataset.url;
-          thumbnailsWrap.querySelectorAll('.thumb-btn').forEach(b =>
-            b.classList.replace('border-primary', 'border-outline-variant'));
-          btn.classList.replace('border-outline-variant', 'border-primary');
-        });
+      thumbnailsWrap.querySelectorAll('.thumb-btn').forEach((btn, idx) => {
+        btn.addEventListener('click', () => galeria.scrollTo({ left: idx * galeria.clientWidth, behavior: 'smooth' }));
       });
     }
+
+    // La foto a la vista es la que se marca abajo y la que va al carrito
+    const marcarFoto = idx => {
+      imagenActual = urls[idx];
+      thumbnailsWrap?.querySelectorAll('.thumb-btn').forEach((b, i) => {
+        b.classList.toggle('border-primary', i === idx);
+        b.classList.toggle('border-outline-variant', i !== idx);
+      });
+    };
+    galeria.scrollLeft = inicial * galeria.clientWidth;
+    marcarFoto(inicial);
+    galeria.addEventListener('scroll', () => marcarFoto(Math.round(galeria.scrollLeft / galeria.clientWidth)));
 
     // Colores y talles dinámicos desde variantes
     const variantes = Array.isArray(p.variantes) ? p.variantes : [];

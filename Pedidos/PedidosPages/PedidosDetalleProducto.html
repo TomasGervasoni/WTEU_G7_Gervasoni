@@ -124,10 +124,8 @@
 <div class="w-full lg:w-3/5 flex flex-col-reverse md:flex-row gap-gutter h-auto lg:h-[800px]">
 <!-- Thumbnails (Vertical on desktop, horizontal on mobile) -->
 <div class="flex md:flex-col gap-base overflow-x-auto md:overflow-y-auto w-full md:w-[120px] shrink-0 no-scrollbar"></div>
-<!-- Main Image -->
-<div class="w-full flex-grow rounded bg-surface border border-surface-variant overflow-hidden relative shadow-[0_4px_20px_rgba(15,20,32,0.05)]">
-<img id="imagenPrincipal" class="w-full h-full object-cover" alt=""/>
-</div>
+<!-- Fotos: tamaño fijo, se pasan deslizando -->
+<div id="galeria" tabindex="0" role="group" aria-label="Fotos del producto" class="flex w-full min-w-0 flex-grow aspect-[4/5] lg:aspect-auto overflow-x-auto snap-x snap-mandatory no-scrollbar rounded bg-surface border border-surface-variant shadow-[0_4px_20px_rgba(15,20,32,0.05)]"></div>
 </div>
 <!-- Right: Product Details -->
 <div class="w-full lg:w-2/5 flex flex-col pt-4 lg:pt-0">
