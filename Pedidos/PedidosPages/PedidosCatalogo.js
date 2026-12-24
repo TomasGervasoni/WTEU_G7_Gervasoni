@@ -42,7 +42,7 @@
   }
 
   // ── Referencias al DOM ────────────────────────────────────────────────────
-  const grid       = document.querySelector('.grid.grid-cols-1.sm\\:grid-cols-2');
+  const grid       = document.getElementById('gridProductos');
   window.iniciarMenuLateral(document.getElementById('headerFiltros'), document.getElementById('menuFiltros'));
 
   const selectSort = document.getElementById('ordenProductos');
