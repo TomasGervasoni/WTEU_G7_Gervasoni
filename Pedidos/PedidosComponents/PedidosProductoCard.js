@@ -30,7 +30,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
 
   return `
   <article class="group cursor-pointer flex flex-col" data-id="${producto.id}" data-nombre="${escHtml(producto.nombre)}">
-    <div class="relative overflow-hidden rounded-lg aspect-[4/5] bg-surface-container mb-4">
+    <div class="relative overflow-hidden sm:rounded-lg aspect-[4/5] bg-surface-container mb-2 sm:mb-4">
       <a href="PedidosDetalleProducto.html?id=${producto.id}" class="block w-full h-full">
         <img
           src="${escHtml(imagen)}"
@@ -62,7 +62,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
         ${hayStock ? 'Agregar' : 'Sin stock'}
       </button>`}
     </div>
-    <div class="flex flex-col gap-1 px-1">
+    <div class="flex flex-col sm:gap-1 px-2 sm:px-1">
       <a href="/Pedidos/PedidosPages/PedidosDetalleProducto.html?id=${producto.id}"
          class="font-body-md font-semibold text-primary hover:underline line-clamp-2 sm:line-clamp-1">
         ${escHtml(producto.nombre)}
@@ -70,7 +70,7 @@ function tarjetaProductoCatalogo(producto, escHtml) {
       ${producto.categoria
         ? `<span class="font-label-sm text-label-sm text-on-surface-variant uppercase [overflow-wrap:anywhere]">${escHtml(producto.categoria)}</span>`
         : ''}
-      <span class="font-headline-md text-lg sm:text-headline-md text-primary mt-1 [overflow-wrap:anywhere]">${escHtml(textoPrecio(producto))}</span>
+      <span class="font-headline-md text-lg sm:text-headline-md text-primary sm:mt-1 [overflow-wrap:anywhere]">${escHtml(textoPrecio(producto))}</span>
     </div>
   </article>`;
 }
