@@ -43,13 +43,13 @@ function tarjetaProductoCatalogo(producto, escHtml) {
         </div>` : ''}
       </a>
       ${vaPorWhatsapp(producto) ? `<a href="${linkWhatsapp(producto)}" target="_blank" rel="noopener"
-        class="absolute bottom-4 left-4 right-4 bg-primary text-on-primary
+        class="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 bg-primary text-on-primary
                py-2 rounded font-label-sm text-label-sm uppercase tracking-wider
                flex items-center justify-center gap-2">
         <span translate="no" class="material-symbols-outlined text-[18px]">chat</span>
         WhatsApp
       </a>` : `<button
-        class="btn-agregar-carrito absolute bottom-4 left-4 right-4 bg-primary text-on-primary
+        class="btn-agregar-carrito absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 bg-primary text-on-primary
                py-2 rounded font-label-sm text-label-sm uppercase tracking-wider
                lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100 transition-opacity
                flex items-center justify-center gap-2
@@ -64,13 +64,13 @@ function tarjetaProductoCatalogo(producto, escHtml) {
     </div>
     <div class="flex flex-col gap-1 px-1">
       <a href="/Pedidos/PedidosPages/PedidosDetalleProducto.html?id=${producto.id}"
-         class="font-body-md font-semibold text-primary hover:underline line-clamp-1">
+         class="font-body-md font-semibold text-primary hover:underline line-clamp-2 sm:line-clamp-1">
         ${escHtml(producto.nombre)}
       </a>
       ${producto.categoria
         ? `<span class="font-label-sm text-label-sm text-on-surface-variant uppercase [overflow-wrap:anywhere]">${escHtml(producto.categoria)}</span>`
         : ''}
-      <span class="font-headline-md text-headline-md text-primary mt-1 [overflow-wrap:anywhere]">${escHtml(textoPrecio(producto))}</span>
+      <span class="font-headline-md text-lg sm:text-headline-md text-primary mt-1 [overflow-wrap:anywhere]">${escHtml(textoPrecio(producto))}</span>
     </div>
   </article>`;
 }
