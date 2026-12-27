@@ -58,7 +58,7 @@ app.use('/imagenes', express.static(path.join(__dirname, 'imagenes')));
 // <script src="/config/config.js">.
 // ---------------------------------------------------------------------------
 app.get('/config/config.js', (_req, res) => res.sendFile(path.join(__dirname, 'config', 'config.js')));
-for (const modulo of ['Seguridad', 'Clientes', 'Pedidos', 'Cancelacion', 'Pagos', 'Dashboard']) {
+for (const modulo of ['Seguridad', 'Clientes', 'Pedidos', 'Cancelacion', 'Pagos', 'Dashboard', 'Contenido']) {
   for (const capa of ['Pages', 'Components']) {
     app.use(`/${modulo}/${modulo}${capa}`, express.static(path.join(__dirname, modulo, modulo + capa)));
   }
@@ -98,6 +98,10 @@ app.use('/api/v1/pagos', PagosContenedor);
 // CU-027 a CU-031 — Dashboard
 const DashboardContenedor = require('./Dashboard/DashboardContenedor');
 app.use('/api/v1/dashboard', DashboardContenedor);
+
+// Contenido — Instagram en el panel
+const ContenidoContenedor = require('./Contenido/ContenidoContenedor');
+app.use('/api/v1/contenido', ContenidoContenedor);
 
 // ---------------------------------------------------------------------------
 // Health-check — útil para verificar que la API está viva

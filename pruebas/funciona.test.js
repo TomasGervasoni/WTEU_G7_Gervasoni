@@ -98,6 +98,23 @@ test('MercadoPago: un aviso sin firma válida se rechaza', async () => {
   assert.equal(r.estado, 401);
 });
 
+test('contenido: solo administradores, y sin links ajenos a Instagram', async t => {
+  const ruta = '/api/v1/contenido/admin/instagram';
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  const reel = { titulo: 'Perrito', link: 'https://www.instagram.com/reel/1/', vistas: 90, me_gusta: 7 };
+  let archivo = () => Response.json({ actualizado: '2026-12-27T12:00:00+00:00', perfil: { usuario: 'town' }, reels: [reel, { ...reel, link: 'javascript:alert(1)' }] });
+  globalThis.fetch = async (url, opciones) => (String(url).startsWith('https://raw.githubusercontent.com/') ? archivo() : real(url, opciones));
+
+  assert.equal((await pedir(ruta)).estado, 401);
+  assert.equal((await pedir(ruta, { como: 'ana' })).estado, 403);
+  const r = await pedir(ruta, { como: 'jefa' });
+  assert.equal(r.estado, 200, JSON.stringify(r.datos));
+  assert.deepEqual(r.datos.reels, [reel]);
+  archivo = () => new Response('', { status: 404 });
+  assert.equal((await pedir(ruta, { como: 'jefa' })).estado, 502);
+});
+
 test('las páginas son públicas y el código del servidor no', async () => {
   for (const ruta of ['/Pedidos/PedidosPages/PedidosCatalogo.html', '/Pedidos/PedidosComponents/PedidosHeader.js', '/Dashboard/DashboardComponents/DashboardMenu.js', '/config/config.js']) {
     assert.equal((await fetch(base + ruta)).status, 200, ruta);
