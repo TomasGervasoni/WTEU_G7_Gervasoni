@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Contenido - TOWN ESTILO URBANO</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+  }
+  body { background-color: #f7f9fb; color: #191c1e; }
+  .card-shadow { box-shadow: 0 4px 20px rgba(15,20,32,0.08); }
+</style>
+<link rel="stylesheet" href="/imagenes/app/town.css">
+</head>
+<body class="font-body-md text-body-md overflow-x-hidden flex">
+    <aside class="fixed top-0 left-0 h-full w-64 z-[60] flex flex-col p-6 border-r border-outline-variant bg-[#f2f4f6] overflow-y-auto transition-transform -translate-x-full invisible lg:translate-x-0 lg:visible">
+        <!-- Header -->
+        <div class="flex flex-col mb-10"><span class="font-headline-lg text-[18px] font-bold uppercase tracking-tight text-[#0f1420] leading-tight">ADMIN</span><span class="font-headline-lg text-[14px] font-normal text-[#717171] leading-tight">Panel de control</span></div>
+
+        <!-- Main Menu -->
+        <nav class="flex-1 flex flex-col gap-1">
+            <a href="../../Dashboard/DashboardPages/DashboardAdmin.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span><span class="font-headline-lg text-[16px] font-medium">Resumen</span></a>
+            <a href="../../Pedidos/PedidosPages/PedidosAdminProductos.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span><span class="font-headline-lg text-[16px] font-medium">Productos</span></a>
+            <a href="../../Pedidos/PedidosPages/PedidosAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_cart</span><span class="font-headline-lg text-[16px] font-medium">Pedidos</span></a>
+            <a href="../../Clientes/ClientesPages/ClientesAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span><span class="font-headline-lg text-[16px] font-medium">Clientes</span></a>
+            <a href="../../Cancelacion/CancelacionPages/CancelacionAdminListado.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">cancel</span><span class="font-headline-lg text-[16px] font-medium">Cancelaciones</span></a>
+            <a href="../../Pagos/PagosPages/PagosAdmin.html" class="flex items-center gap-3 px-4 h-[48px] rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span><span class="font-headline-lg text-[16px] font-medium">Pagos</span></a>
+            <a href="../../Contenido/ContenidoPages/ContenidoAdmin.html" class="flex items-center gap-3 px-4 h-[48px] rounded-xl transition-colors duration-200 bg-[#00ff85] text-black"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">movie</span><span class="font-headline-lg text-[16px] font-medium">Contenido</span></a>
+        </nav>
+
+        <!-- Footer -->
+        <div class="mt-auto pt-6 border-t border-outline-variant flex flex-col gap-1">
+            <button onclick="cerrarSesionAdmin(event)" class="w-full flex items-center gap-3 px-4 h-[48px] rounded-lg text-error hover:bg-error/5 transition-colors duration-200 cursor-pointer"><span translate="no" class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span><span class="font-headline-lg text-[16px] font-medium">Salir</span></button>
+        </div>
+    </aside>
+
+<!-- Main content -->
+<div class="flex-1 min-w-0 pt-16 lg:pt-0 lg:ml-64 min-h-screen flex flex-col">
+  <main class="flex-1 px-4 md:px-10 py-12 max-w-7xl mx-auto w-full">
+
+    <header class="mb-10">
+      <h1 class="font-headline-lg text-[32px] font-bold text-primary mb-2">Contenido</h1>
+      <p id="perfil" class="font-body-md text-on-surface-variant" aria-live="polite">Cargando Instagram...</p>
+    </header>
+
+    <section id="ranking" hidden class="bg-surface-container-lowest border border-outline-variant rounded-lg card-shadow p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="font-headline-md text-primary">Ranking de reels</h2>
+        <div class="flex gap-2" role="group" aria-label="Ordenar por">
+          <button type="button" data-orden="vistas" aria-pressed="true" class="btn-orden min-h-[44px] px-4 rounded border border-primary text-sm font-medium text-primary aria-pressed:bg-primary aria-pressed:text-on-primary">Más vistas</button>
+          <button type="button" data-orden="me_gusta" aria-pressed="false" class="btn-orden min-h-[44px] px-4 rounded border border-primary text-sm font-medium text-primary aria-pressed:bg-primary aria-pressed:text-on-primary">Más me gusta</button>
+        </div>
+      </div>
+      <p id="sinVistas" hidden class="mb-4 text-sm text-on-surface-variant">Instagram no informó las vistas. Revisá que el token tenga el permiso de estadísticas.</p>
+      <ol id="listaReels"></ol>
+    </section>
+  </main>
+</div>
+
+<script src="../../config/config.js"></script>
+<script src="/Dashboard/DashboardComponents/DashboardMenu.js"></script>
+<script src="ContenidoAdmin.js"></script>
+</body>
+</html>

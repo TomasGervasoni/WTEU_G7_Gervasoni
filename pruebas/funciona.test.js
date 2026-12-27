@@ -98,6 +98,34 @@ test('MercadoPago: un aviso sin firma válida se rechaza', async () => {
   assert.equal(r.estado, 401);
 });
 
+test('contenido: solo administradores, y el ranking sale de Instagram', async t => {
+  const ruta = '/api/v1/contenido/admin/instagram';
+  delete process.env.IG_TOKEN_LECTURA;
+  assert.equal((await pedir(ruta)).estado, 401);
+  assert.equal((await pedir(ruta, { como: 'ana' })).estado, 403);
+  assert.equal((await pedir(ruta, { como: 'jefa' })).estado, 503);
+
+  process.env.IG_TOKEN_LECTURA = 'token-de-prueba';
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; delete process.env.IG_TOKEN_LECTURA; });
+  let conVistas = true;
+  const reel = { id: '1', caption: 'Perrito\nmás texto', media_product_type: 'REELS', permalink: 'https://www.instagram.com/reel/1/', timestamp: '2026-12-24T12:00:00+0000', like_count: 7 };
+  globalThis.fetch = (url, opciones) => {
+    if (!String(url).startsWith('https://graph.facebook.com/')) return real(url, opciones);
+    assert.doesNotMatch(String(url), /token-de-prueba/);
+    if (!String(url).includes('ids=')) return Promise.resolve(Response.json({ username: 'town', followers_count: 5, media_count: 2, media: { data: [reel, { id: '2', media_product_type: 'FEED' }] } }));
+    return Promise.resolve(conVistas
+      ? Response.json({ 1: { insights: { data: [{ values: [{ value: 90 }] }] } } })
+      : Response.json({ error: { code: 10, message: 'sin permiso' } }, { status: 400 }));
+  };
+  const r = await pedir(ruta, { como: 'jefa' });
+  assert.equal(r.estado, 200, JSON.stringify(r.datos));
+  assert.equal(r.datos.perfil.seguidores, 5);
+  assert.deepEqual(r.datos.reels.map(x => [x.titulo, x.vistas, x.me_gusta]), [['Perrito', 90, 7]]);
+  conVistas = false;
+  assert.deepEqual((await pedir(ruta, { como: 'jefa' })).datos.reels.map(x => [x.vistas, x.me_gusta]), [[null, 7]]);
+});
+
 test('las páginas son públicas y el código del servidor no', async () => {
   for (const ruta of ['/Pedidos/PedidosPages/PedidosCatalogo.html', '/Pedidos/PedidosComponents/PedidosHeader.js', '/Dashboard/DashboardComponents/DashboardMenu.js', '/config/config.js']) {
     assert.equal((await fetch(base + ruta)).status, 200, ruta);
