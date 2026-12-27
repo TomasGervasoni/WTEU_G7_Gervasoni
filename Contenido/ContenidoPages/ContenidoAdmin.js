@@ -40,10 +40,10 @@
     if (!resp.ok) throw new Error(datos.mensaje);
     reels = datos.reels;
     perfil.textContent = `@${datos.perfil.usuario} · ${numero(datos.perfil.seguidores)} seguidores · ${numero(datos.perfil.publicaciones)} publicaciones`;
-    const hayVistas = reels.some(r => r.vistas != null);
-    document.getElementById('sinVistas').hidden = hayVistas || reels.length === 0;
+    const fecha = new Date(datos.actualizado).toLocaleString('es-AR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
+    document.getElementById('actualizado').textContent = `Actualizado el ${fecha}. Se renueva cada hora, más o menos.`;
     document.getElementById('ranking').hidden = false;
-    mostrar(hayVistas ? 'vistas' : 'me_gusta');
+    mostrar('vistas');
   } catch (err) {
     perfil.textContent = err.message || 'No se pudo cargar Instagram';
   }
