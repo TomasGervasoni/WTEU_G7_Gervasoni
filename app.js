@@ -35,7 +35,7 @@ app.use(cors({
     // Permitir peticiones sin origin (curl, Postman, mismo servidor)
     if (!origin) return callback(null, true);
     if (allowedOrigins.includes(origin)) return callback(null, true);
-    callback(new Error(`CORS: origin "${origin}" no permitido`));
+    callback(Object.assign(new Error(`CORS: origin "${origin}" no permitido`), { status: 403 }));
   },
   credentials: true,           // obligatorio para cookies httpOnly cross-domain
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],

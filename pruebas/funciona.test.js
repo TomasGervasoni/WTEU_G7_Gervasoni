@@ -16,6 +16,7 @@ Object.assign(process.env, {
   DATABASE_URL: url.href, DB_SSL: 'false', JWT_SECRET: 'solo-para-pruebas', NODE_ENV: 'test',
   MP_ACCESS_TOKEN: '', MP_WEBHOOK_SECRET: 'solo-para-pruebas', GMAIL_USUARIO: '', GMAIL_CLAVE_APP: '',
   CLOUDINARY_CLOUD_NAME: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '',
+  CORS_ORIGINS: 'https://town.test',
 });
 
 const pool = require('../config/db');
@@ -24,10 +25,10 @@ const DB = path.join(__dirname, '..', 'db');
 let servidor, base, productoId;
 const cookies = {};
 
-async function pedir(ruta, { metodo = 'GET', como, datos } = {}) {
+async function pedir(ruta, { metodo = 'GET', como, datos, origen = 'https://town.test' } = {}) {
   const r = await fetch(base + ruta, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json', ...(como && { Cookie: cookies[como] }) },
+    headers: { 'Content-Type': 'application/json', ...(origen && { Origin: origen }), ...(como && { Cookie: cookies[como] }) },
     body: datos && JSON.stringify(datos),
   });
   return { estado: r.status, cookie: r.headers.get('set-cookie'), datos: await r.json().catch(() => null) };
@@ -93,7 +94,7 @@ test('el panel es solo para administradores', async () => {
 });
 
 test('MercadoPago: un aviso sin firma válida se rechaza', async () => {
-  const r = await pedir('/api/v1/pagos/mp/webhook?type=payment&data.id=123', { metodo: 'POST', datos: {} });
+  const r = await pedir('/api/v1/pagos/mp/webhook?type=payment&data.id=123', { metodo: 'POST', datos: {}, origen: null });
   assert.equal(r.estado, 401);
 });
 
@@ -104,4 +105,19 @@ test('las páginas son públicas y el código del servidor no', async () => {
   for (const ruta of ['/Seguridad/SeguridadServices/SeguridadServices.js', '/Pagos/PagosAdapters/PagosAdapters.js', '/Pedidos/PedidosContenedor.js', '/config/db.js', '/.env']) {
     assert.equal((await fetch(base + ruta)).status, 404, ruta);
   }
+});
+
+test('otra página no puede escribir usando la sesión de un usuario', async () => {
+  const guardar = origen => pedir('/api/v1/pedidos/carrito', { metodo: 'POST', como: 'ana', datos: { items: [] }, origen });
+  assert.equal((await guardar('https://otra.test')).estado, 403);
+  assert.equal((await guardar(null)).estado, 403);
+  assert.ok((await guardar('https://town.test')).estado < 300);
+});
+
+test('las páginas no cargan JavaScript de otros sitios', async () => {
+  const raiz = path.join(__dirname, '..');
+  const paginas = fs.readdirSync(raiz, { recursive: true }).filter(f => f.endsWith('.html') && !f.includes('node_modules'));
+  assert.ok(paginas.length >= 15);
+  for (const f of paginas) assert.doesNotMatch(fs.readFileSync(path.join(raiz, f), 'utf8'), /<script[^>]+src=["'](https?:)?\/\//i, f);
+  for (const css of ['town.css', 'town-ingreso.css']) assert.equal((await fetch(`${base}/imagenes/app/${css}`)).status, 200);
 });

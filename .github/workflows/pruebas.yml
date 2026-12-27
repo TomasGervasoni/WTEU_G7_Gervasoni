@@ -35,3 +35,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Los estilos están al día
+        run: npm run css && git diff --exit-code -- imagenes/app/town.css imagenes/app/town-ingreso.css

@@ -207,6 +207,10 @@ async function requireAuth(req, res, next) {
   if (!token) {
     return res.status(401).json({ ok: false, mensaje: 'No autenticado' });
   }
+  // CSRF: el navegador siempre manda Origin al escribir. Si viene, app.js ya comprobó que esté en CORS_ORIGINS.
+  if (!['GET', 'HEAD'].includes(req.method) && !req.get('origin')) {
+    return res.status(403).json({ ok: false, mensaje: 'Origen no permitido' });
+  }
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
 

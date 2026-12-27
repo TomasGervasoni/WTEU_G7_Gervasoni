@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node app.js",
     "test": "node --test --test-concurrency=1 pruebas/*.test.js",
+    "css": "npx -y -p tailwindcss@3.4.17 -p @tailwindcss/forms@0.5.10 -p @tailwindcss/container-queries@0.1.1 node config/estilos.js",
     "dev": "docker compose up -d --build && docker compose logs -f api",
     "stop": "docker compose down",
     "restart": "docker compose down && docker compose up -d --build && docker compose logs -f api"
