@@ -17,7 +17,7 @@ if (process.env.DATABASE_URL) {
   // Neon (usar la connection string pooled en la aplicación desplegada)
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ...(process.env.DB_SSL === 'true' ? { ssl: { rejectUnauthorized: false } } : {}),
+    ...(process.env.DB_SSL === 'true' ? { ssl: { rejectUnauthorized: true } } : {}),
     max: process.env.NODE_ENV === 'production' ? 3 : 10,
     idleTimeoutMillis: 20_000,
     connectionTimeoutMillis: 10_000,
@@ -30,7 +30,7 @@ if (process.env.DATABASE_URL) {
     user:     process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    ssl:      process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+    ssl:      process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : false,
     max:      process.env.NODE_ENV === 'production' ? 3 : 10,
     idleTimeoutMillis: 20_000,
     connectionTimeoutMillis: 10_000,
