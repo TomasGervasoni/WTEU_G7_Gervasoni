@@ -1,7 +1,11 @@
 # ─── .gitignore — WTEU_G7_Gervasoni ─────────────────────────────────────────
 
-# Variables de entorno reales (NUNCA versionar)
+# Variables de entorno y claves reales (NUNCA versionar)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 
 # Dependencias Node (se instalan dentro del contenedor Docker)
 node_modules/

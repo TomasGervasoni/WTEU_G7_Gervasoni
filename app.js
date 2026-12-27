@@ -53,17 +53,16 @@ app.use('/imagenes', express.static(path.join(__dirname, 'imagenes')));
 
 // ---------------------------------------------------------------------------
 // Archivos estáticos del frontend
-// Sirve los módulos HTML + JS directamente desde las carpetas del proyecto.
+// Solo Pages y Components son públicos: Services y Adapters nunca se sirven.
 // config/config.js se sirve así para que los HTML lo puedan incluir con
 // <script src="/config/config.js">.
 // ---------------------------------------------------------------------------
-app.use('/config',      express.static(path.join(__dirname, 'config')));
-app.use('/Seguridad',   express.static(path.join(__dirname, 'Seguridad')));
-app.use('/Clientes',    express.static(path.join(__dirname, 'Clientes')));
-app.use('/Pedidos',     express.static(path.join(__dirname, 'Pedidos')));
-app.use('/Cancelacion', express.static(path.join(__dirname, 'Cancelacion')));
-app.use('/Pagos',       express.static(path.join(__dirname, 'Pagos')));
-app.use('/Dashboard',   express.static(path.join(__dirname, 'Dashboard')));
+app.get('/config/config.js', (_req, res) => res.sendFile(path.join(__dirname, 'config', 'config.js')));
+for (const modulo of ['Seguridad', 'Clientes', 'Pedidos', 'Cancelacion', 'Pagos', 'Dashboard']) {
+  for (const capa of ['Pages', 'Components']) {
+    app.use(`/${modulo}/${modulo}${capa}`, express.static(path.join(__dirname, modulo, modulo + capa)));
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Ruta raíz — la página de inicio es el catálogo

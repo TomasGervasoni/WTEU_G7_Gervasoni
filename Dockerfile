@@ -12,9 +12,8 @@ COPY package*.json ./
 # Instalación de dependencias (--include=dev porque nodemon es devDependency)
 RUN npm install
 
-# El código fuente se monta como volumen en docker-compose.yml (hot-reload),
-# así que no hacemos COPY . . en desarrollo.
-# En producción cambiar por COPY . . y CMD ["node", "app.js"].
+# En desarrollo, docker-compose.yml monta el código por encima (hot-reload).
+COPY . .
 
 # Puerto expuesto por la API
 EXPOSE 3000

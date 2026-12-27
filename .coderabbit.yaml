@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: es-AR
+reviews:
+  profile: chill
+  path_instructions:
+    - path: "**/*.js"
+      instructions: >-
+        Respetar AGENTS.md: Page, Adapter, Service, base de datos. SQL solo en Services y con parámetros.
+        Priorizar errores reales, seguridad, plata y stock. Marcar la sobreingeniería. No sugerir frameworks ni dependencias.
+    - path: "{pruebas,.github,.claude}/**"
+      instructions: Avisar si el cambio borra, saltea o afloja una prueba o una prohibición.
