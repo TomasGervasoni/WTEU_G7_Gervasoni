@@ -11,24 +11,38 @@
   const numero  = n => n == null ? '—' : n.toLocaleString('es-AR');
   const escHtml = str => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const verMas  = document.getElementById('verMas');
+  const PRIMEROS = 6;
   let reels = [];
+  let orden = 'vistas';
+  let todos = false;
 
-  function mostrar(orden) {
+  function mostrar() {
     botones.forEach(b => b.setAttribute('aria-pressed', b.dataset.orden === orden));
-    lista.innerHTML = [...reels].sort((a, b) => (b[orden] ?? -1) - (a[orden] ?? -1)).map((r, i) => `
-      <li class="flex flex-wrap sm:flex-nowrap items-center gap-4 py-3 border-t border-outline-variant">
-        <span class="w-6 text-center font-headline-md text-[20px] font-bold text-primary">${i + 1}</span>
-        ${r.tapa ? `<img src="${escHtml(r.tapa)}" alt="" loading="lazy" class="w-12 h-20 object-cover rounded">` : '<span class="w-12 h-20 rounded bg-surface-container"></span>'}
-        <a href="${escHtml(r.link)}" target="_blank" rel="noopener" class="flex-1 min-w-0 text-primary font-semibold hover:underline [overflow-wrap:anywhere]">${escHtml(r.titulo)}
-          <span class="block text-xs font-normal text-on-surface-variant">${new Date(r.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}</span>
+    lista.innerHTML = [...reels].sort((a, b) => (b[orden] ?? -1) - (a[orden] ?? -1)).slice(0, todos ? undefined : PRIMEROS).map((r, i) => {
+      const fecha  = new Date(r.fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' });
+      const nombre = escHtml(r.titulo === 'Sin texto' ? `Reel del ${fecha}` : r.titulo);
+      return `
+      <li>
+        <a href="${escHtml(r.link)}" target="_blank" rel="noopener" class="relative block rounded-xl overflow-hidden bg-[#0f1420] text-white">
+          ${r.tapa ? `<img src="${escHtml(r.tapa)}" alt="${nombre}" loading="lazy" class="w-full aspect-[4/5] object-cover object-[50%_12%]">` : `<span class="flex items-center justify-center w-full aspect-[4/5] p-4 text-center">${nombre}</span>`}
+          <span class="absolute top-0 left-0 w-9 h-9 flex items-center justify-center rounded-br-xl bg-[#0f1420] font-headline-md font-bold">${i + 1}</span>
+          <span class="flex flex-wrap items-baseline justify-between gap-x-2 px-3 py-2 text-xs sm:text-sm">
+            <span><strong class="font-headline-md text-xl">${numero(r.vistas)}</strong> vistas</span>
+            <span>${numero(r.me_gusta)} me gusta</span>
+          </span>
         </a>
-        <span class="flex w-full sm:w-auto justify-end gap-6 text-right text-xs text-on-surface-variant">
-          <span><strong class="block text-base text-primary">${numero(r.vistas)}</strong>vistas</span>
-          <span><strong class="block text-base text-primary">${numero(r.me_gusta)}</strong>me gusta</span>
-        </span>
-      </li>`).join('') || '<li class="py-10 text-center text-on-surface-variant">Todavía no hay reels publicados</li>';
+      </li>`;
+    }).join('') || '<li class="col-span-full py-10 text-center text-on-surface-variant">Todavía no hay reels publicados</li>';
+    verMas.hidden = todos || reels.length <= PRIMEROS;
+    verMas.textContent = `Ver los otros ${reels.length - PRIMEROS}`;
   }
-  botones.forEach(b => b.addEventListener('click', () => mostrar(b.dataset.orden)));
+  botones.forEach(b => b.addEventListener('click', () => { orden = b.dataset.orden; mostrar(); }));
+  verMas.addEventListener('click', () => {
+    todos = true;
+    mostrar();
+    lista.children[PRIMEROS].querySelector('a').focus(); // el botón desaparece: el foco sigue en el primero nuevo
+  });
 
   try {
     const resp = await fetch(`${window.API_URL}/api/v1/contenido/admin/instagram`, { credentials: 'include' });
@@ -43,7 +57,7 @@
     const fecha = new Date(datos.actualizado).toLocaleString('es-AR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
     document.getElementById('actualizado').textContent = `Actualizado el ${fecha}. Se renueva cada hora, más o menos.`;
     document.getElementById('ranking').hidden = false;
-    mostrar('vistas');
+    mostrar();
   } catch (err) {
     perfil.textContent = err.message || 'No se pudo cargar Instagram';
   }
