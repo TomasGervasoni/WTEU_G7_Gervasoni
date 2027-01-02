@@ -28,6 +28,7 @@
     <link rel="icon" href="/imagenes/app/town-192.png">
     <link rel="apple-touch-icon" href="/imagenes/app/town-180.png">
     <meta name="apple-mobile-web-app-title" content="Town">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#000000">`);
 
   // ── Carrito (CU-010) ─────────────────────────────────────────────────────
