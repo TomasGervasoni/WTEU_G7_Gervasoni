@@ -669,8 +669,6 @@ select {
 [type='file']:focus {
   outline: 1px solid ButtonText;
   outline: 1px auto -webkit-focus-ring-color;
-}.pointer-events-none {
-  pointer-events: none;
 }.visible {
   visibility: visible;
 }.invisible {

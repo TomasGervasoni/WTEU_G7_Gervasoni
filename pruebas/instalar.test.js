@@ -1,6 +1,6 @@
 'use strict';
 
-// Aviso para instalar la tienda como app en iPhone: texto y flecha según el navegador.
+// Aviso para instalar la tienda como app en iPhone: texto según el navegador.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -22,29 +22,28 @@ function aviso(userAgent) {
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
 
-test('Safari de iOS 26 señala los tres puntos de abajo', () => {
+test('Safari de iOS 26 nombra los tres puntos', () => {
   const h = aviso(IPHONE + ' Version/26.0 Mobile/15E148 Safari/604.1');
   assert.match(h, /tres puntos/);
-  assert.match(h, /arrow_downward/);
-  assert.match(h, /bottom:64px/);
 });
 
-test('Safari anterior señala Compartir abajo', () => {
+test('Safari anterior nombra Compartir abajo', () => {
   const h = aviso(IPHONE + ' Version/18.6 Mobile/15E148 Safari/604.1');
   assert.match(h, /Compartir<\/strong> abajo/);
-  assert.match(h, /arrow_downward/);
 });
 
-test('Chrome de iPhone señala Compartir arriba', () => {
+test('Chrome de iPhone nombra Compartir arriba', () => {
   const h = aviso(IPHONE + ' CriOS/131.0 Mobile/15E148 Safari/604.1');
   assert.match(h, /arriba a la derecha/);
-  assert.match(h, /arrow_upward/);
 });
 
-test('Desde Instagram pide abrirla en Safari, sin flecha', () => {
+test('Ningún aviso lleva flecha', () => {
+  assert.doesNotMatch(aviso(IPHONE + ' Version/26.0 Mobile/15E148 Safari/604.1'), /arrow_|flechaInstalar/);
+});
+
+test('Desde Instagram pide abrirla en Safari', () => {
   const h = aviso(IPHONE + ' Mobile/15E148 Instagram 360.0');
   assert.match(h, /abrila en <strong>Safari/);
-  assert.doesNotMatch(h, /flechaInstalar/);
 });
 
 test('En Android no muestra nada hasta que el navegador ofrece instalar', () => {
